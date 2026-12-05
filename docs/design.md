@@ -185,12 +185,13 @@ Todos los requisitos de esta sección son obligatorios para la v1.
 | Decisión | Estado | Resultado |
 | --- | --- | --- |
 | Estructura del repositorio | Cerrada | Mono repo (`core/`, `brain/`, `docs/`) |
+| Build de Java: Maven o Gradle | Cerrada | Maven ([maven vs gradle](#maven-vs-gradle)) |
+| Gestor de paquetes Python: pip o uv | Cerrada | uv ([pip vs uv](#pip-vs-uv)) |
+| Librería de Telegram: python-telegram-bot o aiogram | Cerrada | python-telegram-bot ([Librería de Telegram](#librería-de-telegram)) |
 | Proveedor y modelo de LLM | Pendiente | - |
 | STT en local (faster whisper) o por API | Pendiente | - |
 | Proveedor de TTS (voz masculina de España) | Pendiente | - |
 | Base de datos: SQLite o PostgreSQL | Pendiente | - |
-| Librería de Telegram: python-telegram-bot o aiogram | Pendiente | - |
-| Build de Java: Maven o Gradle | Pendiente | - |
 | Scheduler: `@Scheduled` o Quartz | Pendiente | - |
 | Modelo de mini PC | Pendiente | - |
 
@@ -198,74 +199,107 @@ Todos los requisitos de esta sección son obligatorios para la v1.
 
 ## 6. Investigación
 
-El objetivo de esta sección es entender cada tecnología antes de usarla: qué problema resuelve, sus conceptos base y por qué las elegimos frente a las alternativas. Cada entrada sigue la misma plantilla:
-> **Qué es** - una o dos frases. **Qué problema resuelve en Ringo** - dónde y para qué la usamos. **Conceptos clave** - los términos que hay que entender para usarla. **Alternativas** - qué otras opciones hay y en qué se diferencian. **Decisión** - qué usamos y por qué (si aplica). **Fuentes** - documentación oficial y artículos consultados.
+El objetivo de esta sección es entender cada tecnología antes de usarla: qué problema resuelve, sus conceptos base y por qué las elegimos frente a las alternativas.
 
-Estado: sin empezar · en curso · entendido
+### HTTP
 
-### 6.1 Fundamentos transversales
+Protocolo que mueve los mensajes por la red. Son un conjunto de reglas que permiten que los navegadores (o cualquier app) pida y rteciba información de un servidor en internet, como webs, imágenes o datos.
 
-| Tema | Fase | Estado |
-| --- | --- | --- |
-| HTTP, REST y JSON | F1 | sin empezar |
-| OpenAPI / Swagger | F1 | sin empezar |
-| Docker: imagen, contenedor, volumen y Dockerfile | F2 | sin empezar |
-| Variables de entorno y gestión de secretos | F0 | sin empezar |
-| Fechas y zonas horarias (UTC, offset, DST) | F1 | sin empezar |
+Funciona en tres pasos:
 
-### HTTP, REST y JSON
+1. **Petición (Request):** el cliente (por ejemplo, el navegador) envía un mensaje al servidor pidiendo algo en concreto, como abrir una dirección.
+2. **Procesamiento:** el servidor recibe la petición, busca el recurso o ejecuta la lógica necesaria y prepara el resultado.
+3. **Respuesta (Response):** el servidor devuelve un mensaje al cliente con un código que indica si todo fue bien junto con el contenido solicitado.
 
-- **Qué es**:
-- **Qué problema resuelve en Ringo**:
-- **Conceptos clave**: métodos (GET, POST, PUT, PATCH, DELETE), códigos de estado, idempotencia, recursos y URLs.
-- **Alternativas**: gRPC, colas de mensajes.
-- **Decisión**:
-- **Fuentes**:
+### REST
+
+REST (Representational State Transfer) es un estili de arquitectura de software que define un conjunto de reglas para diseñar servicios web (APIs) sencillos, escalables y fáciles de mantener sobre protocolos como HTTP.
+
+Para que una API se considere RESTful, debe cumplir las siguientes restricciones:
+
+1. **Cliente-servidor:** la interfaz de usuario (cliente) y el almacenamiento de datos (servidor) están separados; cada uno puede evolucionar por su cuenta.
+2. **Sin estado (Stateless):** el servidor no guarda información de sesiones anteriores. Cada petición debe incluir todos los datos necesarios para entenderse.
+3. **Cacheable:** las respuestas deben indicar si pueden guardarse en caché o no para mejorar la velocidad y ahorrar recursos.
+4. **Interfaz uniforme:** todo se organiza alrededor de recursos identificados por URLs claras (ej: `productos/15`) y se manipula usando los métodos estándar de HTTP (`GET`, `POST`, `PUT`, `DELETE`).
+5. **Sistema en capas:** el cliente no necesita saber si habla directamente con el servidor final o con un intermediario (como un balanceador de carga).
+6. **Código bajo demanda (opcional):** el servidor puede enviar código ejecutable (como JS) al cliente para ampliar su funcionalidad temporalmente.
+
+### JSON
+
+JSON (JavaScript Object Notation) es un formato de texto ligero y fácil de leer diseñado para almacenar e intercambiar datos entre un cliente y un servidor, siendo hoy el estándar habitual para APIs HTTP REST.
+
+**En este proyecto:** el protocolo HTTP es necesario porque tanto el `core` como el `brain` se comunican bidireccionalmente a traves de APIs REST. El `core` expone una API para realizar acciones del `Scheduler` y el `brain` expone un endopoint `notify` para que el `core` notifique cuando hay algún evento, recordatorio, resumen u ocurrencia.
 
 ### OpenAPI / Swagger
 
-- **Qué es**:
-- **Qué problema resuelve en Ringo**:
-- **Conceptos clave**: especificación, schema, contract-first frente a code-first.
-- **Alternativas**:
-- **Decisión**:
-- **Fuentes**:
+OpenAPI es un estándar abierto para describir y documentar cómo funciona una API REST mediante un archivo estructurado (escrito en JSON o YAML) que tanto las personas como las máquinas pueden leer. Este archivo incluye:
 
-#### Docker
+- **Rutas (endpoints) y métodos:** qué URLs existen y que verbos HTTP aceptan (ej. `GET/usuarios`).
+- **Parámetros y cuerpos de petición:** qué datos espera recibir la API y en qué formato (por ejemplo, un objeto JSON con ciertos campos obligatorios).
+- **Respuestas posibles:** qué códigos HTTP devuelve (`200`, `400`, `404`) y cómo es la estructura del JSON de cada respuesta.
+- **Autenticación:** cómo debe identificarse el cliente (API Key, tokens Bearer, OAuth, etc).
 
-- **Qué es**:
-- **Qué problema resuelve en Ringo**:
-- **Conceptos clave**: imagen, contenedor, capa, Dockerfile, volumen, puerto.
-- **Alternativas**: instalar todo directamente en el sistema, máquinas virtuales.
-- **Decisión**:
-- **Fuentes**:
+Por otro lado, Swagger es un conjunto de herramientas de software diseñadas para ayudarte a escribir, probar y generar código alrededor de archivos escritos bajo el estándar OpenAPI. Generalmente, lo que más se usa es Swagger UI, que es una herramienta que toma un archivo OpenAPI y lo convierte automáticamente en una web interactiva donde puedes leer la documentación y probar peticiones HTTP en vivo desde el navegador.
 
-#### Docker Compose
+**En este proyecto:** con la librería springdoc-openapi en el core pasa esto:
 
-- **Qué es**:
-- **Qué problema resuelve en Ringo**:
-- **Conceptos clave**: servicios, redes, `depends_on`, variables de entorno, políticas de reinicio.
-- **Alternativas**:
-- **Decisión**:
-- **Fuentes**:
+1. Springdoc lee los controllers de Spring y genera el archivo OpenAPI automáticamente a partir del código.
+2. El propio core sirve Swagger UI en `/swagger-ui.html`. Es una página más de la aplicación, sin servidor extra.
+3. Si cambiamos un endopoint, la documentación se actualiza sola al reiniciar.
 
-#### Variables de entorno y secretos
+Entonces en el proyecto me sirve para:
 
-- **Qué es**:
-- **Qué problema resuelve en Ringo**:
-- **Conceptos clave**: `.env`, `.env.example`, por qué los secretos no van al repo.
-- **Alternativas**:
-- **Decisión**:
-- **Fuentes**:
+- Probar el core sin tener aún el cerebro.
+- Contrato con el cerebro: cuando programe el cliente en Python, puedo mirar ahí qué espera cada endpoint.
+- Documentación: la API queda autodocumentada.
 
-#### Fechas y zonas horarias
+### Maven vs Gradle
 
-- **Qué es**:
-- **Qué problema resuelve en Ringo**:
-- **Conceptos clave**: UTC, offset, horario de verano (DST), fecha local frente a instante.
-- **Alternativas**:
-- **Decisión**:
-- **Fuentes**:
+Son herramientas de build de Java y se encargan de:
+
+1. **Gestionar dependencias:** declaras "quiero Spring Web, versión X" y te descarga la librería y todas las que necesita ella.
+2. **Compilar, ejecutar los tests y empaquetar** el proyecto en un `.jar` ejecutable, que es lo que metemos en Docker.
+3. **Dar una estructura estándar** de carpetas (`src/main/java`, `src/test/java`...) que cualquier IDE entiende.
+
+La diferencia radica principalmente en cómo se configuran. Maven se configura con un archivo XML (`pom.xml`) declarativo y rígido. Describes qué es el proyecto y sigue un ciclo fijo. Está muy extendido en empresas y backedn Spring. Por otro lado Gradle se configura con código (Kotlin o Groovy), lo que permite que puedas meter lógica en el script del build. Es más rápido en proyectos grandes (caché, builds incrementales) y está extendido en Android (por defecto) y en proyectos modernos o grandes.
+
+**En este proyecto:** usaré Maven porque el core es un proyecto pequeño de un solo módulo, así que la ventaja de velocidad de Gradle no se nota. Además está extendido y al ser rígido, hay una sola forma de hacer las cosas, lo cual me quita carga de trabajo y me deja centrarme en aprender Spring.
+
+### pip vs uv
+
+Ambos son gestores de paquetes, pero uv además es un gestor de dependencias moderno que sustituye a pip, venv, pyenv y pip-tools a la vez.
+
+Problemas del flujo con pip + venv:
+
+- Te tienes que acordar de activar el entorno, si no, lo instalas en el Python global.
+- `requirements.txt` se mantiene a mano. Mezcla lo que pides con las dependencias de tus dependencias y no se distinguenm unas de otras. Si quieres eliminar una dependencia, tienes que ver cuáles añadía adicionalmente y eliminarlas también a mano.
+
+uv, por su parte:
+
+- Guarda las dependencias que pides en un archivo `pyproject.toml`.
+- En otro archivo `uv.lock` se guardan las versiones exactas de todo, incluidas dependencias indirectas. Así el proyecto se instala igual en mi máquina como en el mini PC.
+- Crea y gestiona el `.venv` solo, y también descarga la versión de Python que pida el proyecto.
+- Es entre 10 y 100 veces más rápido que pip (está escrito en Rust).
+
+**En este proyecto:** usaré uv por su reproducibilidad. Así obtengo el mismo resultado en mi máquina, Docker y el mini PC sin esfuerzo.
+
+### Docker
+
+**Docker:** herramienta para empaquetar una aplicación junto a todo lo que necesita para funcionar en una unidad aislada llamada contenedor. Ese contenedor se ejecuta igual independientemente de la máquina, siempre que tenga Docker. A diferencia de una máquina virtual, no lleva un SO completo. Comparte el núcleo del sistema anfitrión y por eso es ligero y arranca en segundos.
+
+**Imagen:** es la plantilla de solo lectura de la cual se crean los contenedores. Contiene el sistema base, las dependencias, el código de la aplicación y el comando con el que se arranca. Se costruye a partir de un Dockerfile, un archivo de instrucciones paso a paso, y está formada por capas que Docker reutiliza para que construirla de nuevo sea más rápido (cache).
+
+**Contenedor:** es una imagen en ejecución. Un proceso aislado con su propio sistema de archivos, red y variables de entorno. Es efímero; si se borra, todo lo que escribió dentro se pierde.
+
+**Volumen:** es un espacio de almacenamiento gestionado por Docker que vive fuera del contenedor y se monta dentro de él en una ruta concreta. Sirve para guardar los datos que tienen que sobrevivir aunque el contenedor se borre o se recree, por ejemplo, al actualizar la aplicación. En este proyecto, la base de datos debe guardar sus datos en un volumen.
+
+**En este proyecto:** necesitamos un contenedor para el core en Java, el cerebro en Python y para la base de datos. Usar Docker me permite asegurar que la aplicación siempre funciona independientemente de la máquina y de la versiones que tenga instaladas (por ejemplo el Python que tenga la máquina). Además, con Docker Compose, puedo describir los tres contenedores en un solo archivo, `docker-compose.yml`: qué imagen usa cada uno, sus variables de entorno, sus volúmenes, el orden de arranque y si se reinician solos. Con un único comando se levanta o se para todo el sistema.
+
+Además, Compose crea automáticamente una red interna en la que los servicios se encuentran por su nombre: el cerebro llama al core simplemente como `http://core:8080`.
+
+### Librería de Telegram
+
+Voy a usar `python-telegram-bot` porque necesito muy poco de Telegram y `aiogram` tiene una estructura más compleja de framework. Además, la primera está ampliamente documentada y como estoy aprendiendo `asyncio` a la vez, me ayuda.
 
 ### 6.2 Core (Java)
 
