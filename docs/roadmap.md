@@ -39,9 +39,10 @@ Al terminar este bloque, Ringo apunta y consulta eventos por texto de punta a pu
 
 **Investigar**
 
-- [ ] Qué es Docker: imagen, contenedor y volumen.
+- [x] Qué es Docker: imagen, contenedor y volumen.
 - [x] Monorepo o un repo por servicio. **Decisión:** monorepo.
-- [ ] Gestores de dependencias: Maven frente a Gradle; uv frente a pip y venv.
+- [x] Gestores de dependencias: Maven frente a Gradle; uv frente a pip y venv.
+- [x] Librería para el bot de telegram.
 
 **Hacer**
 
@@ -49,7 +50,7 @@ Al terminar este bloque, Ringo apunta y consulta eventos por texto de punta a pu
 - [ ] Crear el bot con @BotFather y guardar el token en un `.env` que esté en el `.gitignore`.
 - [ ] Conseguir el chat ID de Telegram.
 
-### F1 · Core mínimo (Java)
+### F1 · Core mínimo (Java)ear
 
 **Tecnologías:** Spring Boot 3, Spring Web, Spring Data JPA, base de datos (SQLite o PostgreSQL), Flyway, springdoc-openapi, JUnit 5.
 
