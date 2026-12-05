@@ -1,0 +1,22 @@
+# Secrets
+.env
+
+# Java / Maven
+core/target/
+*.class
+
+# Python
+brain/.venv/
+__pycache__/
+*.pyc
+
+# Local data
+*.db
+backups/
+
+# IDEs / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
