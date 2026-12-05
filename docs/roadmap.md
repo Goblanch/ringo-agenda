@@ -46,9 +46,9 @@ Al terminar este bloque, Ringo apunta y consulta eventos por texto de punta a pu
 
 **Hacer**
 
-- [ ] Crear el repositorio y la estructura de carpetas `core/`, `brain/` y `docs/`.
-- [ ] Crear el bot con @BotFather y guardar el token en un `.env` que esté en el `.gitignore`.
-- [ ] Conseguir el chat ID de Telegram.
+- [x] Crear el repositorio y la estructura de carpetas `core/`, `brain/` y `docs/`.
+- [x] Crear el bot con @BotFather y guardar el token en un `.env` que esté en el `.gitignore`.
+- [x] Conseguir el chat ID de Telegram.
 
 ### F1 · Core mínimo (Java)ear
 
