@@ -301,20 +301,92 @@ Además, Compose crea automáticamente una red interna en la que los servicios s
 
 Voy a usar `python-telegram-bot` porque necesito muy poco de Telegram y `aiogram` tiene una estructura más compleja de framework. Además, la primera está ampliamente documentada y como estoy aprendiendo `asyncio` a la vez, me ayuda.
 
-### 6.2 Core (Java)
+### Spring Initializr
 
-| Tema | Fase | Estado |
-| --- | --- | --- |
-| Spring Boot: IoC e inyección de dependencias | F1 | ⬜ |
-| Arquitectura en capas: controller, service, repository | F1 | ⬜ |
-| JPA / Hibernate | F1 | ⬜ |
-| Flyway (migraciones) | F1 | ⬜ |
-| SQLite frente a PostgreSQL | F1 | ⬜ |
-| Maven frente a Gradle | F1 | ⬜ |
-| `java.time` | F1 | ⬜ |
-| Testing: JUnit 5 y Mockito | F1 | ⬜ |
-| Scheduler: `@Scheduled` frente a Quartz | F4 | ⬜ |
-| RRULE (RFC 5545) e ical4j | F5 | ⬜ |
+Es una herramienta que genera un proyecto ya configurado: el pom.xml de Maven, el Maven Wrapper (mvnw), la estructura de carpetas, la clase principal y un test vacío.
+
+IntelliJ IDEA lo integra en File > New > Project > Spring Boot. Es la misma herramienta con otra interfaz. Solo genera el esqueleto, no escribe la aplicación.
+
+Las dependencias se añaden como starters (spring-boot-starter-webmvc, spring-boot-starter-data-jpa, spring-boot-starter-validation...), que agrupan librerías compatibles entre sí. El spring-boot-starter-parent fija las versiones de todo, y por eso las dependencias del pom no llevan versión.
+
+### Bean en Spring
+
+Un bean es un objeto que crea y gestiona Spring, en lugar de crearlo con new.
+
+Al arrancar, Spring busca las clases marcadas con @Service, @RestController, @Repository, @Component o @Configuration, crea una instancia de cada una y las guarda en su contenedor. Cada una de esas instancias es un bean. Cuando una clase necesita otra, Spring busca en el contenedor del bean ese tipo y se lo pasa por el constructor.
+
+Por defecto, de cada bean hay una instancia para toda la aplicación (singleton).
+
+### Arranque e inyección de dependencias en Spring
+
+El punto de entrada es la clase anotada con @SpringBootApplication, cuyo método main llama a SpringApplication.run(...). Esa anotación junta tres:
+
+- @Configuration: la clase puede declarar beans.
+- @ComponentScan: Spring busca las clases anotadas (@RestController, @Service, @Repository, @Configuration) en el paquete de la clase principal y en sus subpaquetes. Una clase fuera de ese paquete no se detecta.
+- @EnableAutoConfiguration: Spring configura automáticamente lo que encuentra en el classpath (Tomcat en el puerto 8080, la conexión a la base de datos, Jackson para el JSON, ...). Todo se puede ajustar en application.properties.
+
+Cada clase detectada se convierte en un bean, una instancia gestionada por el contenedor de Spring (por defecto, una sola para toda la aplicación).
+
+Si un bean necesita otro, lo pide como parámetro en su constructor y Spring se lo pasa (inyección por constructor). Nunca se hace un new. Con un único constructor no hace falta @Autowired, y el campo puede ser final. Para objetos que no son clases propias se usan métodos anotados con @Bean dentro de una clase @Configuration.
+
+### Capas controller, service y repository
+
+- Controller (@RestController): traduce entre HTTP y Java. Define las rutas, lee los parámetros, valida la entrada con @Valid y decide el código de estado. No contiene lógica de negocio.
+- Service (@Service): contiene la lógica de negocio y gestiona las transacciones con @Transactional. Lanza excepciones de dominio sin saber nada de HTTP.
+- Repository: da acceso a los datos. Spring Data genera la implementación, incluidas las consultas que se deducen del nombre del método como findByStatus.
+
+Cada capa conoce solo la siguiente, y se conectan entre sí por inyección de dependencias. Hacia fuera viajan DTOs (records), y hacia la base de datos, entidades (@Entity): la entidad nunca se expone directamente en la API, Los errores se traducen a respuestas HTTP en un único sitio, con @RestControllerAdvice y ProblemDetail.
+
+Separarlo así permite probar cada capa por separado (el service con un repositorio simulado o mock) y reutilizar la lógica de negocio con otra entrada distinta de HTTP.
+
+### Migraciones de esquema: Flyway
+
+**Problema:** el esquema es la estructura de la base de datos: qué tablas hay, qué columnas tiene cada una, que tipo, etc. Ese esquema cambia con el tiempo. Hoy creamos la tabla `events` y en F4 añado la tabla `reminders`. Cada cambio tiene que reflejarse en la base de datos **sin perder los que ya están.**
+
+Una opción es que JPA/Hibernate cree las tablas, ya que Hibernate puede mirar tus entidades (`@Entity class Event`) y generar las tablas solo, con una propiedad de configuración:
+
+```properties
+spring.jpa.hibernate.ddl-auto=update
+```
+
+Es muy cómodo para empezar, pero tiene problemas serios en cuanto hay datos reales:
+
+- Al renombrar una columna, Hibernate no lo entiende así y crea una columna nueva vacía y deja la anterior abandonada.
+- No borra ni modifica bien: no elimina columnas, y los cambios de tipo los hace a medias o no los hace.
+- No puede migrar datos.
+- No hay historial de cambios.
+- Es impredecible ya que el resultado depende del estado en el que estuviera la base de datos.
+
+La solución es usar **Flyway** para las migraciones. Escribes cada cambio del esquema como un **script SQL numerado**, que va en el repo junto al código.
+
+```text
+core/src/main/resources/db/migration/
+├── V1__create_events.sql
+├── V2__create_reminders.sql
+└── V3__add_rrule_to_events.sql
+```
+
+Al arrancar el core, Flyway:
+
+1. Mira una tabla interna suya (`flyway_schema_history`) para saber qué scripts se aplicaron ya.
+2. Ejecuta solo los nuevos, en orden.
+3. Apunta cada uno como aplicado, junto con un *checksum* (una huella del contenido). Si alguien modifica un script ya aplicado, Flyway se da cuenta y da error.
+
+### Base de datos PostgreSQL
+
+Motivos:
+
+- **Fechas y horas correctas.** PostgreSQL tiene el tipo `timestamptz`, que guarda instantes exactos y encaja directamente con `Instant` de Java. Es justo lo que necesitan los recordatorios. SQLite no tiene tipos de fecha nativos: las guarda como texto o números y la conversión queda en manos de la aplicación.
+- **Soporte de primera en el ecosistema Spring.** Hibernate, Flyway y Spring Boot soportan PostgreSQL de serie. SQLite necesita un dialecto de Hibernate de la comunidad y tiene limitaciones con `ALTER TABLE` que complican las migraciones.
+- **Concurrencia segura en el scheduler.** Con `SELECT … FOR UPDATE SKIP LOCKED` se reserva cada recordatorio vencido de forma atómica, lo que evita enviar un aviso dos veces si coinciden dos ejecuciones del scheduler.
+- **Backups consistentes.** `pg_dump` hace una copia coherente con la base de datos en marcha, sin pararla (RNF-10).
+- **Reutilizable.** Una sola instancia en el mini PC puede servir a varios proyectos, cada uno con su propia base de datos.
+- **Estándar del sector.** Es la base de datos relacional open source más usada en backend: aprenderla aporta valor al portfolio y la experiencia es transferible.
+
+Costes asumidos:
+
+- Un contenedor más en Docker Compose y unos 100–300 MB de RAM.
+- Más configuración inicial que SQLite: usuario, contraseña y volumen para los datos.
 
 ### 6.3 Cerebro (Python)
 

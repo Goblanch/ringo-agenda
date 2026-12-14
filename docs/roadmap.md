@@ -56,10 +56,9 @@ Al terminar este bloque, Ringo apunta y consulta eventos por texto de punta a pu
 
 **Investigar**
 
-- [ ] Cómo arranca un proyecto Spring Boot: Spring Initializr, inyección de dependencias, capas controller → service → repository.
-- [ ] JPA: entidades, repositorios y relaciones.
-- [ ] Migraciones de esquema con Flyway: por qué no dejar que JPA cree las tablas.
-- [ ] Fechas en Java: `LocalDateTime`, `ZonedDateTime` y la zona Europe/Madrid.
+- [x] Cómo arranca un proyecto Spring Boot: Spring Initializr, inyección de dependencias, capas controller → service → repository.
+- [x] JPA: entidades, repositorios y relaciones.
+- [x] Migraciones de esquema con Flyway: por qué no dejar que JPA cree las tablas.
 - [ ] Decidir la base de datos: SQLite o PostgreSQL.
 
 **Hacer**
