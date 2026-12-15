@@ -427,14 +427,14 @@ Costes asumidos:
 
 ### 7.1 `events`
 
-| Columna | Tipo PostgreSQL       | Nulo | Por qué |
-|---------|-----------------------| --- | ---- |
-| `id`    | `BIGINT` autogenerado | No | Identificador único |
-| `title` | `VARCHAR(200)`        | No | Obligatorio (RF-10) |
-| `date` | `DATE` | No | Fecha de pared `LocalDate` |
+| Columna      | Tipo PostgreSQL       | Nulo | Por qué |
+|--------------|-----------------------| --- | ---- |
+| `id`         | `BIGINT` autogenerado | No | Identificador único |
+| `title`      | `VARCHAR(200)`        | No | Obligatorio (RF-10) |
+| `event_date` | `DATE` | No | Fecha de pared `LocalDate` |
 | `start_time` | `TIME` | Sí | Hora de pared (`LocalTime`). Si es nula, el evento es de todo el día (RF-11) |
-| `end_time` | `TIME` | Sí | Opcional |
-| `location` | `VARCHAR(200)` | Sí | Opcional |
+| `end_time`   | `TIME` | Sí | Opcional |
+| `location`   | `VARCHAR(200)` | Sí | Opcional |
 | `created_at` | `TIMSTAMPZ` | No | Cuándo se creó (`Instant`). |
 | `updated_at` | `TIMESTAMPZ` | No | Cuándo se modificó por última vez |
 
