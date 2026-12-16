@@ -17,6 +17,8 @@ import java.time.LocalTime;
 @Table(name = "events")
 public class Event {
 
+    public static final int MAX_TEXT_LENGTH = 200;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

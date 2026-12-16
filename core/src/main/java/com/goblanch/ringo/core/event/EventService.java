@@ -11,8 +11,6 @@ import java.util.List;
 @Service
 public class EventService {
 
-    private static final int MAX_TEXT_LENGTH = 200;
-
     private final EventRepository repository;
 
     public EventService(EventRepository repository) {
@@ -86,8 +84,8 @@ public class EventService {
             throw new IllegalArgumentException("Title cannot be empty.");
         }
 
-        if (title.length() > MAX_TEXT_LENGTH){
-            throw new IllegalArgumentException("Title must contain at most " + MAX_TEXT_LENGTH + " characters.");
+        if (title.length() > Event.MAX_TEXT_LENGTH){
+            throw new IllegalArgumentException("Title must contain at most " + Event.MAX_TEXT_LENGTH + " characters.");
         }
 
         if (eventDate == null){
@@ -102,8 +100,8 @@ public class EventService {
             throw new IllegalArgumentException("endTime must be later than startTime");
         }
 
-        if (location != null && location.length() > MAX_TEXT_LENGTH){
-            throw new IllegalArgumentException("Location must contain at most " + MAX_TEXT_LENGTH + " characters.");
+        if (location != null && location.length() > Event.MAX_TEXT_LENGTH){
+            throw new IllegalArgumentException("Location must contain at most " + Event.MAX_TEXT_LENGTH + " characters.");
         }
     }
 }
