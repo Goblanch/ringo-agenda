@@ -1,4 +1,4 @@
-﻿package com.goblanch.ringo.core.event;
+package com.goblanch.ringo.core.event;
 
 import jakarta.annotation.Nullable;
 import org.springframework.stereotype.Service;

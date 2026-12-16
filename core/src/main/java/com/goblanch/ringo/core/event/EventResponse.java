@@ -1,4 +1,4 @@
-﻿package com.goblanch.ringo.core.event;
+package com.goblanch.ringo.core.event;
 
 import java.time.Instant;
 import java.time.LocalDate;

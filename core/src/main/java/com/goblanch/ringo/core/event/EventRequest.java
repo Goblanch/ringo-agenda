@@ -1,4 +1,4 @@
-﻿package com.goblanch.ringo.core.event;
+package com.goblanch.ringo.core.event;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
