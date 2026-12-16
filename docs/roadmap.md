@@ -65,9 +65,9 @@ Al terminar este bloque, Ringo apunta y consulta eventos por texto de punta a pu
 
 - [x] Entidad `Event` con los campos del RF-10: título, fecha, horas, ubicación y categorías.
 - [x] Eventos de todo el día (RF-11).
-- [ ] API REST: crear, listar por rango de fechas, buscar por texto, editar y borrar.
+- [x] API REST: crear, listar por rango de fechas, buscar por texto, editar y borrar.
 - [ ] Endpoint de disponibilidad: "¿tengo hueco el día X a la hora Y?" (RF-18).
-- [ ] Documentación OpenAPI en `/swagger-ui`, que será el contrato con el cerebro.
+- [x] Documentación OpenAPI en `/swagger-ui`, que será el contrato con el cerebro.
 - [ ] Tests de los servicios y endpoints.
 
 ### F2 · Cerebro mínimo (Python) + Docker Compose

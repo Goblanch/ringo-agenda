@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PathVariable;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 
 @RestController
@@ -60,6 +61,14 @@ public class EventController {
         return service.search(text).stream()
                 .map(EventResponse::from)
                 .toList();
+    }
+
+    @GetMapping("/availability")
+    public AvailabilityResponse checkAvailability(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)LocalDate date,
+            @RequestParam @DateTimeFormat(pattern = "HH:mm")LocalTime start,
+            @RequestParam @DateTimeFormat(pattern = "HH:mm")LocalTime end){
+        return AvailabilityResponse.from(service.checkAvailability(date, start, end));
     }
 
     @PutMapping("/{id}")

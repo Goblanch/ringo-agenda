@@ -452,3 +452,29 @@ Costes asumidos:
 | --- | --- |
 | `chk_events_and_requires_start` | `end_time IS NULL OR start_time IS NOT NULL` | 
 | `chk_events_end_after_start` | `end_time IS NULL OR end_time > start_time` |
+
+---
+
+## 8. Reglas de negocio
+
+### 8.1 Disponibilidad (RF-18)
+
+Responde a preguntas como "¿tengo hueco el viernes a las 17:00?".
+
+**Endpoint:** `GET /events/availability?date={fecha}&start={hora}&end={hora}`
+
+**Respuesta:**
+- `available`: si la franja está libre.
+- `conflicts`: eventos con hora que se solapan con la franja.
+- `allDayEvents`: eventos de todo el día de esa fecha, que se informan pero no bloquean.
+
+**Reglas:**
+
+| Regla | Decisión | Motivo |
+| --- | --- | --- |
+| Franja consultada | `start` y `end` obligatorios; `end` posterior a `start` | El core no supone duraciones; el LLM la deduce de la conversación o la pregunta |
+| Evento sin hora de fin | Se considera que dura 1 hora desde su inicio | Un evento real no dura cero minutos; 1 h es una aproximación razonable |
+| Evento de todo el día | No bloquea; se devuelve en `allDayEvents` | El sistema no distingue una entrega de un viaje: es el LLM quien lo interpreta y lo menciona |
+| Solapamiento | Dos franjas `[inicioA, finA)` y `[inicioB, finB)` se solapan si `inicioA < finB` y `inicioB < finA` | Intervalos semiabiertos: un evento que termina a las 17:00 no choca con una franja que empieza a las 17:00 |
+
+**Limitación asumida:** la duración supuesta de 1 hora puede hacer que un evento sin hora de fin cerca de la medianoche (por ejemplo, a las 23:30) se extienda más allá de las 23:59. Se acepta en la v1.

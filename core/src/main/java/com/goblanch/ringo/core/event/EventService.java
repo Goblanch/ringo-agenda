@@ -4,12 +4,15 @@ import jakarta.annotation.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 
 @Service
 public class EventService {
+
+    private static final Duration DEFAULT_EVENT_DURATION = Duration.ofHours(1);
 
     private final EventRepository repository;
 
@@ -78,6 +81,30 @@ public class EventService {
         repository.delete(getById(id));
     }
 
+    public Availability checkAvailability(LocalDate date, LocalTime start, LocalTime end){
+        if (date == null || start == null || end == null){
+            throw new IllegalArgumentException("Date, start time and end time cannot be null.");
+        }
+
+        if (!end.isAfter(start)){
+            throw new IllegalArgumentException(
+                    "End time (%s) must be later than start time (%s).".formatted(end, start));
+        }
+
+        List<Event> events = repository.findByEventDateBetweenOrderByEventDateAscStartTimeAsc(date, date);
+
+        List<Event> allDayEvents = events.stream()
+                .filter(Event::isAllDay)
+                .toList();
+
+        List<Event> conflicts = events.stream()
+                .filter(e -> !e.isAllDay())
+                .filter(e -> overlaps(start, end, e.getStartTime(), effectiveEnd(e)))
+                .toList();
+
+        return new Availability(conflicts.isEmpty(), conflicts, allDayEvents);
+    }
+
     private void validate(String title, LocalDate eventDate,
                           @Nullable LocalTime startTime, @Nullable LocalTime endTime, @Nullable String location){
         if (title == null || title.isBlank()){
@@ -103,5 +130,20 @@ public class EventService {
         if (location != null && location.length() > Event.MAX_TEXT_LENGTH){
             throw new IllegalArgumentException("Location must contain at most " + Event.MAX_TEXT_LENGTH + " characters.");
         }
+    }
+
+    private LocalTime effectiveEnd(Event event){
+        if (event.getEndTime() != null){
+            return event.getEndTime();
+        }
+
+        LocalTime end = event.getStartTime().plus(DEFAULT_EVENT_DURATION);
+
+        // Comprobamos si ha pasado media noche
+        return end.isBefore(event.getStartTime()) ? LocalTime.MAX : end;
+    }
+
+    private boolean overlaps(LocalTime startA, LocalTime endA, LocalTime startB, LocalTime endB){
+        return startA.isBefore(endB) && startB.isBefore(endA);
     }
 }
