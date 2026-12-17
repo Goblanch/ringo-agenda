@@ -59,16 +59,16 @@ Al terminar este bloque, Ringo apunta y consulta eventos por texto de punta a pu
 - [x] Cómo arranca un proyecto Spring Boot: Spring Initializr, inyección de dependencias, capas controller → service → repository.
 - [x] JPA: entidades, repositorios y relaciones.
 - [x] Migraciones de esquema con Flyway: por qué no dejar que JPA cree las tablas.
-- [ ] Decidir la base de datos: SQLite o PostgreSQL.
+- [x] Decidir la base de datos: SQLite o PostgreSQL.
 
 **Hacer**
 
-- [ ] Entidad `Event` con los campos del RF-10: título, fecha, horas, ubicación y categorías.
-- [ ] Eventos de todo el día (RF-11).
-- [ ] API REST: crear, listar por rango de fechas, buscar por texto, editar y borrar.
-- [ ] Endpoint de disponibilidad: "¿tengo hueco el día X a la hora Y?" (RF-18).
-- [ ] Documentación OpenAPI en `/swagger-ui`, que será el contrato con el cerebro.
-- [ ] Tests de los servicios y endpoints.
+- [x] Entidad `Event` con los campos del RF-10: título, fecha, horas, ubicación y categorías.
+- [x] Eventos de todo el día (RF-11).
+- [x] API REST: crear, listar por rango de fechas, buscar por texto, editar y borrar.
+- [x] Endpoint de disponibilidad: "¿tengo hueco el día X a la hora Y?" (RF-18).
+- [x] Documentación OpenAPI en `/swagger-ui`, que será el contrato con el cerebro.
+- [x] Tests de los servicios y endpoints.
 
 ### F2 · Cerebro mínimo (Python) + Docker Compose
 

@@ -420,3 +420,61 @@ Costes asumidos:
 | Versión | Fecha | Cambios |
 | --- | --- | --- |
 | 0.1 | 2026-12-04 | SRS inicial e índice de investigación. |
+
+---
+
+## 7. Modelo de datos
+
+### 7.1 `events`
+
+| Columna      | Tipo PostgreSQL       | Nulo | Por qué |
+|--------------|-----------------------| --- | ---- |
+| `id`         | `BIGINT` autogenerado | No | Identificador único |
+| `title`      | `VARCHAR(200)`        | No | Obligatorio (RF-10) |
+| `event_date` | `DATE` | No | Fecha de pared `LocalDate` |
+| `start_time` | `TIME` | Sí | Hora de pared (`LocalTime`). Si es nula, el evento es de todo el día (RF-11) |
+| `end_time`   | `TIME` | Sí | Opcional |
+| `location`   | `VARCHAR(200)` | Sí | Opcional |
+| `created_at` | `TIMSTAMPZ` | No | Cuándo se creó (`Instant`). |
+| `updated_at` | `TIMESTAMPZ` | No | Cuándo se modificó por última vez |
+
+#### Decisiones
+
+- **Evento de todo el día sin columna propia.** Un evento es de todo el día si `start_time` es nula (RF-11). Una columna `all_day` duplicaría información y permitiría estados contradictorios, como `all_day = true` con una hora de inicio. En Java se expone como un método derivado, `isAllDay()`, que no se guarda en la base de datos.
+- **Identificador `BIGINT` autoincremental.** Es más legible al consultar y depurar (`id = 42`), ocupa menos (8 bytes frente a 16 de un UUID) y hace los índices más eficientes. Las ventajas de UUID (generar IDs sin coordinarse con la base de datos, no exponer cuántos registros hay) no aplican a un sistema con un solo usuario y una sola base de datos.
+- **Reglas de integridad en la propia base de datos.** Se validan con restricciones `CHECK`, además de en Java, para que ningún dato inválido pueda guardarse aunque llegue por otra vía:
+- No puede haber `end_time` sin `start_time`.
+- Si hay `end_time`, debe ser posterior a `start_time`.
+
+#### Restricciones
+
+| Nombre | Regla |
+| --- | --- |
+| `chk_events_and_requires_start` | `end_time IS NULL OR start_time IS NOT NULL` | 
+| `chk_events_end_after_start` | `end_time IS NULL OR end_time > start_time` |
+
+---
+
+## 8. Reglas de negocio
+
+### 8.1 Disponibilidad (RF-18)
+
+Responde a preguntas como "¿tengo hueco el viernes a las 17:00?".
+
+**Endpoint:** `GET /events/availability?date={fecha}&start={hora}&end={hora}`
+
+**Respuesta:**
+- `available`: si la franja está libre.
+- `conflicts`: eventos con hora que se solapan con la franja.
+- `allDayEvents`: eventos de todo el día de esa fecha, que se informan pero no bloquean.
+
+**Reglas:**
+
+| Regla | Decisión | Motivo |
+| --- | --- | --- |
+| Franja consultada | `start` y `end` obligatorios; `end` posterior a `start` | El core no supone duraciones; el LLM la deduce de la conversación o la pregunta |
+| Evento sin hora de fin | Se considera que dura 1 hora desde su inicio | Un evento real no dura cero minutos; 1 h es una aproximación razonable |
+| Evento de todo el día | No bloquea; se devuelve en `allDayEvents` | El sistema no distingue una entrega de un viaje: es el LLM quien lo interpreta y lo menciona |
+| Solapamiento | Dos franjas `[inicioA, finA)` y `[inicioB, finB)` se solapan si `inicioA < finB` y `inicioB < finA` | Intervalos semiabiertos: un evento que termina a las 17:00 no choca con una franja que empieza a las 17:00 |
+
+**Limitación asumida:** la duración supuesta de 1 hora puede hacer que un evento sin hora de fin cerca de la medianoche (por ejemplo, a las 23:30) se extienda más allá de las 23:59. Se acepta en la v1.
