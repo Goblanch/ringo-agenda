@@ -1,0 +1,33 @@
+import os
+from dataclasses import dataclass
+from dotenv import find_dotenv, load_dotenv
+
+DEFAULT_CORE_URL = "http://localhost:8080"
+
+@dataclass(frozen=True)
+class Settings:
+    telegram_bot_token : str
+    allowed_chat_id : int
+    core_url: str
+
+def load_settings() -> Settings:
+    load_dotenv(find_dotenv())
+
+    return Settings(
+        telegram_bot_token=_require("TELEGRAM_BOT_TOKEN"),
+        allowed_chat_id=_require_int("TELEGRAM_CHAT_ID"),
+        core_url=os.environ.get("CORE_URL", DEFAULT_CORE_URL),
+    )
+
+def _require(name: str) -> str:
+    value = os.environ.get(name)
+    if not value:
+        raise RuntimeError(f"Missing required enviroment variable: {name}")
+    return value
+
+def _require_int(name: str) -> int:
+    value = _require(name)
+    try:
+        return int(value)
+    except ValueError:
+        raise RuntimeError(f"Enviroment variable {name} must be an integer, got: {value!r}") from None

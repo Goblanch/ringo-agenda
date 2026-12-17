@@ -478,3 +478,45 @@ Responde a preguntas como "¿tengo hueco el viernes a las 17:00?".
 | Solapamiento | Dos franjas `[inicioA, finA)` y `[inicioB, finB)` se solapan si `inicioA < finB` y `inicioB < finA` | Intervalos semiabiertos: un evento que termina a las 17:00 no choca con una franja que empieza a las 17:00 |
 
 **Limitación asumida:** la duración supuesta de 1 hora puede hacer que un evento sin hora de fin cerca de la medianoche (por ejemplo, a las 23:30) se extienda más allá de las 23:59. Se acepta en la v1.
+
+---
+
+## Anexos
+
+### 1. Cómo trabajar con el docker compose
+
+Hay dos formas de levantar el proyecto y conviene elegir según lo que estés haciendo:
+
+**Desarrollando**: solo la base de datos en Docker, y el core y el cerebro en local, para depurar y ver los cambios al momento:
+
+```bash
+docker compose up -d db
+```
+
+Luego arrancas el core y el cerebro desde los IDES / terminal. (`uv run ringo-brain`)
+
+**Probando todo junto**, como quedará en el servidor.
+
+```bash
+docker compose up -d --build
+```
+
+`--build` fuerza a reconstruir las imágenes con el código actual. Sin él, Compose reutiliza las imágenes que ya existen y podrías estar ejecutando una versión vieja.
+
+Nunca tengas las dos versiones a la vez: el puerto 8080 chocaría, y Telegram daría el `409 Conflict` por los dos bots haciendo polling. Parar los contenedores del core y el cerebro sin tocar la base de datos:
+
+```bash
+docker compose stop core brain
+```
+
+**Parar todo**
+
+```bash
+docker compose stop
+```
+
+**Parar todo y borrar los contenedores**
+
+```bash
+docker compose down
+```
