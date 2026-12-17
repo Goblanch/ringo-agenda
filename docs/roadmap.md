@@ -76,15 +76,15 @@ Al terminar este bloque, Ringo apunta y consulta eventos por texto de punta a pu
 
 **Investigar**
 
-- [ ] `async` / `await` en Python.
-- [ ] Comparar python-telegram-bot y aiogram, y elegir una.
-- [ ] Dockerfile poara Java y Pythoin; `docker-compose.yml` con red interna entre servicios.
+- [x] `async` / `await` en Python.
+- [x] Comparar python-telegram-bot y aiogram, y elegir una.
+- [x] Dockerfile poara Java y Pythoin; `docker-compose.yml` con red interna entre servicios.
 
 **Hacer**
 
-- [ ] Bot con long polling que solo responde a tu chat ID (RF-04).
-- [ ] Prueba sin IA: un mensaje tipo `/test` crea un evento fijo llamando al core por HTTP.
-- [ ] Levantar core, cerebro y base de datos con un solo `docker compose up`.
+- [x] Bot con long polling que solo responde a tu chat ID (RF-04).
+- [x] Prueba sin IA: un mensaje tipo `/test` crea un evento fijo llamando al core por HTTP.
+- [x] Levantar core, cerebro y base de datos con un solo `docker compose up`.
 
 ### F3 · Agente con LLM - primer hito
 
