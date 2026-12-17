@@ -1,0 +1,20 @@
+[project]
+name = "ringo-brain"
+version = "0.1.0"
+description = "Ringo brain: Telegram bot, LLM and voice"
+authors = [
+    { name = "Gonzalo Blanch Dominguez", email = "gonzaloblanchdev@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "httpx>=0.28.1",
+    "python-dotenv>=1.2.4",
+    "python-telegram-bot>=22.8",
+]
+
+[project.scripts]
+ringo-brain = "ringo_brain:main"
+
+[build-system]
+requires = ["uv_build>=0.13.17,<0.14.0"]
+build-backend = "uv_build"
