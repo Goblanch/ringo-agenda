@@ -3,12 +3,15 @@ from dataclasses import dataclass
 from dotenv import find_dotenv, load_dotenv
 
 DEFAULT_CORE_URL = "http://localhost:8080"
+DEFAULT_LLM_MODEL = "claude-haiku-5-5"
 
 @dataclass(frozen=True)
 class Settings:
     telegram_bot_token : str
     allowed_chat_id : int
     core_url: str
+    llm_api_key: str
+    llm_model: str
 
 def load_settings() -> Settings:
     load_dotenv(find_dotenv())
@@ -17,6 +20,8 @@ def load_settings() -> Settings:
         telegram_bot_token=_require("TELEGRAM_BOT_TOKEN"),
         allowed_chat_id=_require_int("TELEGRAM_CHAT_ID"),
         core_url=os.environ.get("CORE_URL", DEFAULT_CORE_URL),
+        llm_api_key=_require("LLM_API_KEY"),
+        llm_model=os.environ.get("LLM_MODEL", DEFAULT_LLM_MODEL),
     )
 
 def _require(name: str) -> str:
