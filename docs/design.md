@@ -188,12 +188,12 @@ Todos los requisitos de esta sección son obligatorios para la v1.
 | Build de Java: Maven o Gradle | Cerrada | Maven ([maven vs gradle](#maven-vs-gradle)) |
 | Gestor de paquetes Python: pip o uv | Cerrada | uv ([pip vs uv](#pip-vs-uv)) |
 | Librería de Telegram: python-telegram-bot o aiogram | Cerrada | python-telegram-bot ([Librería de Telegram](#librería-de-telegram)) |
-| Proveedor y modelo de LLM | Pendiente | - |
+| Proveedor y modelo de LLM | Cerrada | Haiku 5.5, Anthropic ([LLM y tool calling](#llm-claude-haiku-55-y-tool-calling)) |
 | STT en local (faster whisper) o por API | Pendiente | - |
 | Proveedor de TTS (voz masculina de España) | Pendiente | - |
-| Base de datos: SQLite o PostgreSQL | Pendiente | - |
+| Base de datos: SQLite o PostgreSQL | Cerrada | [PostgreSQL](#base-de-datos-postgresql) |
 | Scheduler: `@Scheduled` o Quartz | Pendiente | - |
-| Modelo de mini PC | Pendiente | - |
+| Modelo de mini PC | Cerrada | Ryzen 5, 16GB RAM ampliables hasta 64 y 512GB SSD (Geekom) |
 
 ---
 
@@ -388,6 +388,25 @@ Costes asumidos:
 - Un contenedor más en Docker Compose y unos 100–300 MB de RAM.
 - Más configuración inicial que SQLite: usuario, contraseña y volumen para los datos.
 
+### LLM: Claude Haiku 5.5 y tool calling
+
+Ringo usa un modelo de lenguaje (LLM) para entender lo que le dices en lenguaje natural, decidir qué hacer con ello y redactar respuestas, los recordatorios y los resúmenes con su personalidad. El modelo elegido es **Claude Haiku 5.5**, de Anthropic, al que el cerebro accede a través de su API con el SDK oficial de python (`anthropic`).
+
+La API no tiene memoria: cada llamada es independiente. Por eso, en cada petición el cerebro envía todo el contexto necesario: el *system prompt* con las instrucciones fijas (quién es Ringo, cómo habla y la fecha y hora actuales en Madrid, ya que el modelo no tiene reloj), el historial reciente de la conversación y la lista de herramientas disponibles. El coste se calcula por *tokens*, pequeños fragmentos de texto, tanto de lo que se envía como de lo que el modelo genera.
+
+La pieza clave es el **tool calling**. El modelo nunca ejecuta acciones por sí mismo: solo decide qué herramientas usar y con qué datos. Cada herramienta (`create_event`. `list_events`, etc.) se define con un nombre, una descripción en texto que el modelo lee para saber cuándo usarla y un esquema JSON que describe sus parámetros. El funcionamiento es un bucle:
+
+1. El cerebro envía tu mensaje junto con las herramientas.
+2. Si el modelo necesita hacer algo, en lugar de responder con texto devuelve una petición de herramienta con sus argumentos (por ejemplo, `create_event` con el título y fecha).
+3. El cerebro ejecuta esa acción llamando al core y devuelve el resultado al modelo.
+4. El modelo responde con texto o pide otra herramienta, y el bucle se repite hasta que da la respuesta final.
+
+Como la ejecución depende del cerebro y no del modelo, la confirmación antes de crear, modificar o borrar (RF-05) es lógica propia: cuando el modelo pide una acción que cambia datos, el cerebro la guarda como pendiente, pregunta y solo la ejecuta tras una respuesta afirmativa.
+
+**Por qué Haiku 5.5**. Es un modelo pequeño y rápido, con buen rendimiento en tool calling, y el más barato de los comparados (GPT-5.4 mini de OpenAI y Gemini Flash de Google): 0,10$ por millón de tokens de entrada y 0,50$ de salida. Con una estimación generosa de 20 interacciones al día, el coste ronda 1$ al mes, lo que deja casi todo el presupuesto de 5€ para la voz. Además, el *prompt caching* abarata todavía más la parte del mensaje que se repite en cada llamada (system prompt y herramientas).
+
+**Decisión de diseño**. El acceso al LLM se define en el cerebro mediante una interfaz propia, que describe qué operaciones necesita Ringo del modelo, y una implementación concreta para Claude Haiku 5.5. El resto del código depende solo de la interfaz, de modo que cambiar de proveedor, probar un modelo local o usar una implementación falsa en los tests solo requiere sustituir la implementación.
+
 ### 6.3 Cerebro (Python)
 
 | Tema | Fase | Estado |
@@ -427,14 +446,14 @@ Costes asumidos:
 
 ### 7.1 `events`
 
-| Columna      | Tipo PostgreSQL       | Nulo | Por qué |
-|--------------|-----------------------| --- | ---- |
-| `id`         | `BIGINT` autogenerado | No | Identificador único |
-| `title`      | `VARCHAR(200)`        | No | Obligatorio (RF-10) |
+| Columna | Tipo PostgreSQL | Nulo | Por qué |
+| -------------- | ----------------------- | --- | ---- |
+| `id` | `BIGINT` autogenerado | No | Identificador único |
+| `title` | `VARCHAR(200)` | No | Obligatorio (RF-10) |
 | `event_date` | `DATE` | No | Fecha de pared `LocalDate` |
 | `start_time` | `TIME` | Sí | Hora de pared (`LocalTime`). Si es nula, el evento es de todo el día (RF-11) |
-| `end_time`   | `TIME` | Sí | Opcional |
-| `location`   | `VARCHAR(200)` | Sí | Opcional |
+| `end_time` | `TIME` | Sí | Opcional |
+| `location` | `VARCHAR(200)` | Sí | Opcional |
 | `created_at` | `TIMSTAMPZ` | No | Cuándo se creó (`Instant`). |
 | `updated_at` | `TIMESTAMPZ` | No | Cuándo se modificó por última vez |
 
@@ -450,7 +469,7 @@ Costes asumidos:
 
 | Nombre | Regla |
 | --- | --- |
-| `chk_events_and_requires_start` | `end_time IS NULL OR start_time IS NOT NULL` | 
+| `chk_events_and_requires_start` | `end_time IS NULL OR start_time IS NOT NULL` |
 | `chk_events_end_after_start` | `end_time IS NULL OR end_time > start_time` |
 
 ---
@@ -464,6 +483,7 @@ Responde a preguntas como "¿tengo hueco el viernes a las 17:00?".
 **Endpoint:** `GET /events/availability?date={fecha}&start={hora}&end={hora}`
 
 **Respuesta:**
+
 - `available`: si la franja está libre.
 - `conflicts`: eventos con hora que se solapan con la franja.
 - `allDayEvents`: eventos de todo el día de esa fecha, que se informan pero no bloquean.
@@ -478,6 +498,29 @@ Responde a preguntas como "¿tengo hueco el viernes a las 17:00?".
 | Solapamiento | Dos franjas `[inicioA, finA)` y `[inicioB, finB)` se solapan si `inicioA < finB` y `inicioB < finA` | Intervalos semiabiertos: un evento que termina a las 17:00 no choca con una franja que empieza a las 17:00 |
 
 **Limitación asumida:** la duración supuesta de 1 hora puede hacer que un evento sin hora de fin cerca de la medianoche (por ejemplo, a las 23:30) se extienda más allá de las 23:59. Se acepta en la v1.
+
+### 8.2 Confirmación de acciones (RF-05)
+
+Ringo nunca crea, modifica ni borra datos sin una confirmación explícita del usuario. El modelo de lenguaje solo propone acciones; quien decide si se ejecuta es el cerebro.
+
+Cuando el modelo pide una herramienta que cambia datos (`create_event`, `update_event` o `delete_event`), el cerebro no la ejecuta. La guarda como **acción pendiente**, con la herramienta, sus argumentos y el momento en que se creó, y responde al modelo que está pendiente de confirmación. Las herramientas de consulta, como listar, buscar o comprobar disponibilidad, se ejecutan directamente, porque no cambian nada (RF-06).
+
+Para pedir la confirmación, el cerebro genera un resumen de la acción **a partir de los argumentos**, no con palabras del modelo. Por ejemplo: *"Voy a crear: Examen de Estadística · jueves 18 dic · todo el día"*. Así, lo que el usuario confirma es exactamente lo que se ejecutará. Debajo del resumen se muestran dos botones de Telegram: "Sí" y "No".
+
+- **Al pulsar "Sí"**, el cerebro ejecuta la acción llamando al core y comunica el resultado.
+- **Al pulsar "No"**, la acción se descarta.
+- **Si el usuario escribe o habla en lugar de pulsar**, por ejemplo "sí, pero ponlo a las 11", el mensaje se trata como una petición nueva: la acción se descarta y el modelo propone una nueva con la correción, que vuelve a necesitar confirmación. Así se puede rectificar con lenguaje natural sin renunciar a la seguridad de los botones.
+
+**Reglas:**
+
+| Regla | Decisión | Motivo |
+| - | - | - |
+| Dónde se guarda | En memoria del cerebro, por chat (`chat_data` de python-telegram-bot) | Es un estado breve; perderlo en un reinicio solo obliga a repetir la petición |
+| Cuántas a la vez | Una sola; una nueva sustituye al anterior | Evita confirmar por error algo que ya no se quería |
+| Caducidad | 10 minutos | Un "Sí" pulsado mucho después no debe ejecutar algo olvidado |
+| Botones antiguos | Cada acción tiene un identificador que viaja en el botón; si no coincide con la pendiente actual o ha caducado, no se ejecuta nada y se avisa | Pulsar el botón de un mensaje viejo no puede ejecutar otra acción distinta |
+
+**Por qué botones y no lenguaje natural.** Con botones, el código sabe con certeza qué ha elegido el usuario, sin depender de la interpretación del modelo y sin gastar una llamada al LLM. Si la confirmación dependiera solo del modelo, existiría el riesgo de que ejecutara una acción sun un "Sí" real.
 
 ---
 

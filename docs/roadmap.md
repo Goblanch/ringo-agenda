@@ -92,10 +92,10 @@ Al terminar este bloque, Ringo apunta y consulta eventos por texto de punta a pu
 
 **Investigar**
 
-- [ ] Elegir proveedor y modelo según precio y calidad de tool calling (límite de 5€ al mes).
-- [ ] Cómo funciona el tool calling: definir herramientas con JSON Schema y el bucle de petición → herramienta → respuesta.
-- [ ] System prompt: personalidad de Ringo, alcance solo de agenda y fecha actual.
-- [ ] Cómo guardar una acción pendiente de confirmar entre dos mensajes (RF-05).
+- [x] Elegir proveedor y modelo según precio y calidad de tool calling (límite de 5€ al mes).
+- [x] Cómo funciona el tool calling: definir herramientas con JSON Schema y el bucle de petición → herramienta → respuesta.
+- [x] System prompt: personalidad de Ringo, alcance solo de agenda y fecha actual.
+- [x] Cómo guardar una acción pendiente de confirmar entre dos mensajes (RF-05).
 
 **Hacer**
 
