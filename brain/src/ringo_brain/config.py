@@ -1,9 +1,11 @@
 import os
 from dataclasses import dataclass
 from dotenv import find_dotenv, load_dotenv
+from zoneinfo import ZoneInfo
 
 DEFAULT_CORE_URL = "http://localhost:8080"
 DEFAULT_LLM_MODEL = "claude-haiku-5-5"
+APP_TIMEZONE = ZoneInfo("Europe/Madrid")
 
 @dataclass(frozen=True)
 class Settings:

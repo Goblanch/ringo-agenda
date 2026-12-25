@@ -1,5 +1,5 @@
 import logging
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -13,9 +13,10 @@ from telegram.ext import (
 )
 
 from ringo_brain.anthropic_llm import AnthropicLLM
-from ringo_brain.config import Settings
+from ringo_brain.config import APP_TIMEZONE, Settings
 from ringo_brain.core_client import CoreClient
 from ringo_brain.llm import LLM, ChatMessage, LLMError
+from ringo_brain.prompts import build_system_prompt
 
 logger = logging.getLogger(__name__)
 
@@ -58,7 +59,7 @@ async def ask_llm(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
     try:
         reply = await llm.reply(
-            system_prompt="",
+            system_prompt=build_system_prompt(datetime.now(APP_TIMEZONE)),
             history=history,
             tools=[],
             executor=_NoToolsExecutor(),
