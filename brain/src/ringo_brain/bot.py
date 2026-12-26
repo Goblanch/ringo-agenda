@@ -15,6 +15,7 @@ from telegram.ext import (
 from ringo_brain.anthropic_llm import AnthropicLLM
 from ringo_brain.config import APP_TIMEZONE, Settings
 from ringo_brain.core_client import CoreClient
+from ringo_brain.history import ConversationHistory
 from ringo_brain.llm import LLM, ChatMessage, LLMError
 from ringo_brain.prompts import build_system_prompt
 
@@ -22,6 +23,7 @@ logger = logging.getLogger(__name__)
 
 CORE_CLIENT_KEY = "core_client" # Key con la que CoreClient se guarda en bot_data
 LLM_KEY = "llm"
+HISTORY_KEY = "history" # Key con la que se guarda cada ConversationHistory en bot_data
 
 # Executor temporal hasta que existan las herramientas reales
 class _NoToolsExecutor:
@@ -55,12 +57,16 @@ def build_application(settings: Settings) -> Application:
 
 async def ask_llm(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     llm: LLM = context.bot_data[LLM_KEY]
-    history = [ChatMessage(role="user", content=update.message.text)]
+    history = _get_history(context)
+    user_text = update.message.text
+    now = datetime.now(APP_TIMEZONE)
+
+    messages = history.recent(now) + [ChatMessage(role="user", content=user_text)]
 
     try:
         reply = await llm.reply(
             system_prompt=build_system_prompt(datetime.now(APP_TIMEZONE)),
-            history=history,
+            history=messages,
             tools=[],
             executor=_NoToolsExecutor(),
         )
@@ -70,7 +76,13 @@ async def ask_llm(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         return
 
     logger.info("LLM usage: %d input tokens, %d output tokens", reply.input_tokens, reply.output_tokens)
+    history.add_exchange(user_text, reply.text, now)
     await update.message.reply_text(reply.text)
+
+def _get_history(context: ContextTypes.DEFAULT_TYPE) -> ConversationHistory:
+    if HISTORY_KEY not in context.chat_data:
+        context.chat_data[HISTORY_KEY] = ConversationHistory()
+    return context.chat_data[HISTORY_KEY]
 
 
 # Crea un evento de prueba en el core y responde con el resultado

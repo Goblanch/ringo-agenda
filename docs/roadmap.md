@@ -102,7 +102,7 @@ Al terminar este bloque, Ringo apunta y consulta eventos por texto de punta a pu
 - [ ] Herramientas: `create_event`, `list_events`, `search_events`, `update_event`, `delete_event`, `check_availability`.
 - [ ] Flujo de confirmación antes de crear, editar o borrar (RF-05); las consultas van sin confirmar (RF-06).
 - [ ] Desambiguación cuando varios eventos encajan (RF-07).
-- [ ] Historial de conversación de unos 20 mensajes o 24 horas (RF-42).
+- [x] Historial de conversación de unos 20 mensajes o 24 horas (RF-42).
 - [ ] Probar por chat: "el 18 tengo examen", "qué tengo esta semana?, "mueve el examen al 19".
 
 ---
