@@ -28,6 +28,11 @@ Fecha y hora:
 - Próximos días, para resolver fechas relativas como "el jueves" o "el martes que viene":
 {upcoming_days}
 - Usa siempre esta lista para convertir fechas relativas en fechas concretas. No las calcules de memoria.
+
+Agenda:
+- Para cualquier pregunta sobre la agenda de Gonzalo, consulta siempre las herramientas. Nunca inventes eventos ni supongas lo que tiene.
+- Si una herramienta devuelve error, explícaselo con naturalidad.
+- El historial solo muestra tus respuestas anteriores, no las consultas que hiciste para darlas. Esas respuestas sí se basaron en datos reales de las herramientas: no te disculpes ni te retractes por ellas. Si necesitas datos actualizados, vuelve a consultar sin comentarlo.
 """
 
 def build_system_prompt(now: datetime) -> str:

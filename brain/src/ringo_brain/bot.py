@@ -1,6 +1,5 @@
 import logging
 from datetime import date, datetime, timedelta
-from typing import Any
 
 import httpx
 from telegram import Update
@@ -18,6 +17,7 @@ from ringo_brain.core_client import CoreClient
 from ringo_brain.history import ConversationHistory
 from ringo_brain.llm import LLM, ChatMessage, LLMError
 from ringo_brain.prompts import build_system_prompt
+from ringo_brain.tools import READ_TOOLS, RingoToolExecutor
 
 logger = logging.getLogger(__name__)
 
@@ -25,10 +25,6 @@ CORE_CLIENT_KEY = "core_client" # Key con la que CoreClient se guarda en bot_dat
 LLM_KEY = "llm"
 HISTORY_KEY = "history" # Key con la que se guarda cada ConversationHistory en bot_data
 
-# Executor temporal hasta que existan las herramientas reales
-class _NoToolsExecutor:
-    async def execute(self, name: str, arguments: dict[str, Any]) -> str:
-        return f"Error: tool {name} is not available yet."
 
 def build_application(settings: Settings) -> Application:
     application = (
@@ -57,6 +53,7 @@ def build_application(settings: Settings) -> Application:
 
 async def ask_llm(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     llm: LLM = context.bot_data[LLM_KEY]
+    core_client: CoreClient = context.bot_data[CORE_CLIENT_KEY]
     history = _get_history(context)
     user_text = update.message.text
     now = datetime.now(APP_TIMEZONE)
@@ -65,10 +62,10 @@ async def ask_llm(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
     try:
         reply = await llm.reply(
-            system_prompt=build_system_prompt(datetime.now(APP_TIMEZONE)),
+            system_prompt=build_system_prompt(now),
             history=messages,
-            tools=[],
-            executor=_NoToolsExecutor(),
+            tools=READ_TOOLS,
+            executor=RingoToolExecutor(core_client),
         )
     except LLMError:
         logger.exception("The LLM could not reply")

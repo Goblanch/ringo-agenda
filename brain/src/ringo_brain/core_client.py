@@ -30,6 +30,27 @@ class CoreClient:
         response.raise_for_status()
         return response.json()
 
+    async def list_events(self, from_date: date, to_date: date) -> list[dict[str, Any]]:
+        response = await self._client.get(
+            "/events",
+            params={"from": from_date.isoformat(), "to": to_date.isoformat()},
+        )
+        response.raise_for_status()
+        return response.json()
+
+    async def search_events(self, text: str) -> list[dict[str, Any]]:
+        response = await self._client.get("/events/search", params={"text": text})
+        response.raise_for_status()
+        return response.json()
+
+    async def check_availability(self, day: date, start: time, end: time) -> list[dict[str, Any]]:
+        response = await self._client.get(
+            "/events/availability",
+            params={"date": day.isoformat(), "start": _format_time(start), "end": _format_time(end)},
+        )
+        response.raise_for_status()
+        return response.json()
+
     async def close(self) -> None:
         await self._client.aclose()
 
