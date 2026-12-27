@@ -1,12 +1,10 @@
 import logging
-from datetime import date, datetime, timedelta
+from datetime import datetime
 
-import httpx
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import (
     Application,
     CallbackQueryHandler,
-    CommandHandler,
     ContextTypes,
     MessageHandler,
     filters
@@ -43,9 +41,6 @@ def build_application(settings: Settings) -> Application:
 
     # RF-04 solo el chat configurado se gestiona, el resto se ignora silecionsamente
     only_owner = filters.Chat(chat_id=settings.allowed_chat_id)
-
-    # Comando temporal para probar el brain -> conexión con core
-    application.add_handler(CommandHandler("test", create_test_event, filters=only_owner))
 
     # only_owner & filters.TEXT & ~filters.COMMAND significa:
     # que venfa de tu chat y que sea texto y que no sea un comando
@@ -138,24 +133,6 @@ async def handle_confirmation(update: Update, context: ContextTypes.DEFAULT_TYPE
     await query.edit_message_text(f"{pending.summary}\n\n{result}")
     history.add_exchange("(Gonzalo ha pulsado «Sí»)", result, now)
 
-# Crea un evento de prueba en el core y responde con el resultado
-async def create_test_event(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    core_client: CoreClient = context.bot_data[CORE_CLIENT_KEY]
-    tomorrow = date.today() + timedelta(days=1)
-
-    try:
-        event = await core_client.create_event(title="Evento de prueba", event_date=tomorrow)
-    except httpx.HTTPError:
-        logger.exception("Could not create the test event in the core")
-        await update.message.reply_text("No he podido crear el evento: el core no responde o ha dado un error.")
-        return
-
-    await update.message.reply_text(
-        f"Evento creado en el core:\n"
-        f"id: {event['id']}\n"
-        f"título: {event['title']}\n"
-        f"fecha: {event['eventDate']}"
-    )
 
 async def _close_clients(application: Application) -> None:
     core_client: CoreClient = application.bot_data[CORE_CLIENT_KEY]
