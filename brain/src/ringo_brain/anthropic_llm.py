@@ -69,6 +69,7 @@ class AnthropicLLM:
             for block in response.content:
                 if block.type == "tool_use":
                     logger.info("Model requested tool %s with %s", block.name, block.input)
+                    logger.info("Tool call: %s %s", block.name, block.input)
                     result = await executor.execute(block.name, block.input)
                     tool_results.append(
                         {"type": "tool_result", "tool_use_id": block.id, "content": result}

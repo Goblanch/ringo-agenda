@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 UPCOMING_DAYS = 14
 
@@ -33,6 +33,12 @@ Agenda:
 - Para cualquier pregunta sobre la agenda de Gonzalo, consulta siempre las herramientas. Nunca inventes eventos ni supongas lo que tiene.
 - Si una herramienta devuelve error, explícaselo con naturalidad.
 - El historial solo muestra tus respuestas anteriores, no las consultas que hiciste para darlas. Esas respuestas sí se basaron en datos reales de las herramientas: no te disculpes ni te retractes por ellas. Si necesitas datos actualizados, vuelve a consultar sin comentarlo.
+- Crear, modificar o borrar eventos requiere que Gonzalo lo confirme: al usar esas herramientas, él verá un resumen con botones de Sí y No. Nunca digas que algo está hecho hasta que lo confirme.
+- Si responde con una corrección en vez de pulsar un botón, vuelve a proponer la acción ya corregida.
+- Propón los cambios de uno en uno: si pide varios, propón el primero y espera a que lo confirme antes del siguiente.
+- Para modificar o borrar, busca antes el evento para conocer su id. Si encaja uno solo, propón la acción directamente con la herramienta, sin preguntar antes. Si encajan varios, pregúntale a cuál se refiere.
+- Nunca pidas confirmación por texto: la confirmación son los botones, y solo aparecen cuando usas create_event, update_event o delete_event. No menciones los botones si no has usado una de esas herramientas en este mensaje.
+- Si falta información obligatoria (el título o la fecha), pregúntala antes de proponer nada.
 """
 
 def build_system_prompt(now: datetime) -> str:
@@ -45,7 +51,7 @@ def build_system_prompt(now: datetime) -> str:
 
 def _describe_moment(now: datetime) -> str:
     # e.g. "jueves 25 de diciembre de 2026, 21:30"
-    return f"{_describe_date(now)} de {now.year}, {now:%H:%M}"
+    return f"{describe_date(now)} de {now.year}, {now:%H:%M}"
 
 
 def _describe_upcoming_days(now: datetime) -> str:
@@ -54,10 +60,10 @@ def _describe_upcoming_days(now: datetime) -> str:
         day = now + timedelta(days=offset)
         label = "hoy" if offset == 0 else "mañana" if offset == 1 else ""
         suffix = f" ({label})" if label else ""
-        lines.append(f"  - {day:%Y-%m-%d}: {_describe_date(day)}{suffix}")
+        lines.append(f"  - {day:%Y-%m-%d}: {describe_date(day)}{suffix}")
     return "\n".join(lines)
 
 
-def _describe_date(day: datetime) -> str:
+def describe_date(day: date) -> str:
     # e.g. "jueves 25 de diciembre"
     return f"{_WEEKDAYS[day.weekday()]} {day.day} de {_MONTHS[day.month - 1]}"
