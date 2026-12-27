@@ -10,6 +10,7 @@ def main() -> None:
     )
     # httpx loggea cada polling request al nivel INFO. Mantenemos solo los warning
     logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpx2").setLevel(logging.WARNING)
 
     settings = load_settings()
     application = build_application(settings)
