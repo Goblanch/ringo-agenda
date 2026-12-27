@@ -1,4 +1,5 @@
 from datetime import date, datetime, timedelta
+from ringo_brain.llm import SystemPrompt
 
 UPCOMING_DAYS = 14
 
@@ -8,7 +9,7 @@ _MONTHS = [
     "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
 ]
 
-_SYSTEM_PROMPT_TEMPLATE = """\
+_STABLE_PROMPT = """\
 Eres Ringo, el asistente de agenda personal de Gonzalo. Hablas con él por Telegram.
 
 Personalidad:
@@ -23,12 +24,6 @@ Estilo:
 - Respuestas cortas, como un mensaje de chat. Nada de listas largas salvo que te pida un listado.
 - No uses formato Markdown (ni títulos, ni negritas, ni tablas): escribe texto plano.
 
-Fecha y hora:
-- Ahora mismo es {now_text} (hora de Madrid).
-- Próximos días, para resolver fechas relativas como "el jueves" o "el martes que viene":
-{upcoming_days}
-- Usa siempre esta lista para convertir fechas relativas en fechas concretas. No las calcules de memoria.
-
 Agenda:
 - Para cualquier pregunta sobre la agenda de Gonzalo, consulta siempre las herramientas. Nunca inventes eventos ni supongas lo que tiene.
 - Si una herramienta devuelve error, explícaselo con naturalidad.
@@ -41,11 +36,22 @@ Agenda:
 - Si falta información obligatoria (el título o la fecha), pregúntala antes de proponer nada.
 """
 
-def build_system_prompt(now: datetime) -> str:
+_VOLATILE_TEMPLATE = """\
+Fecha y hora:
+- Ahora mismo es {now_text} (hora de Madrid).
+- Próximos días, para resolver fechas relativas como "el jueves" o "el martes que viene":
+{upcoming_days}
+- Usa siempre esta lista para convertir fechas relativas en fechas concretas. No las calcules de memoria.
+"""
+
+def build_system_prompt(now: datetime) -> SystemPrompt:
     """Builds Ringo's system prompt for the given moment (expected in Madrid time)."""
-    return _SYSTEM_PROMPT_TEMPLATE.format(
-        now_text=_describe_moment(now),
-        upcoming_days=_describe_upcoming_days(now),
+    return SystemPrompt(
+        stable=_STABLE_PROMPT,
+        volatile=_VOLATILE_TEMPLATE.format(
+            now_text=_describe_moment(now),
+            upcoming_days=_describe_upcoming_days(now),
+        ),
     )
 
 

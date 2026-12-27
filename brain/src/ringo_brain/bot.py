@@ -78,7 +78,10 @@ async def ask_llm(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         await update.message.reply_text("Ahora mismo no puedo pensar: el modelo no responde.")
         return
 
-    logger.info("LLM usage: %d input tokens, %d output tokens", reply.input_tokens, reply.output_tokens)
+    logger.info(
+        "LLM usage: %d input, %d cache write, %d cache read, %d output tokens",
+        reply.input_tokens, reply.cache_write_tokens, reply.cache_read_tokens, reply.output_tokens,
+    )
     history.add_exchange(user_text, reply.text, now)
     await update.message.reply_text(reply.text)
 

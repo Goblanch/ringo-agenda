@@ -20,12 +20,21 @@ class ToolDefinition:
     input_schema: dict[str, Any]
 
 @dataclass(frozen=True)
+class SystemPrompt:
+    """Instrucciones del systema separadas de forma que los proveedores puedan cachear la parte que nunca cambia."""
+
+    stable: str # La misma en cada request: personalidad, scope, reglas
+    volatile: str # cambia entre requests
+
+@dataclass(frozen=True)
 class LLMReply:
     """La respuesta de texto final del modelo y el gasto de tokens generado."""
 
     text: str
-    input_tokens: int
+    input_tokens: int # Solo tokens no cacheados
     output_tokens: int
+    cache_write_tokens: int = 0
+    cache_read_tokens : int = 0
 
 class ToolExecutor(Protocol):
     """Corre las herramientas que pide el modelo. Implementada por la lógica propia de Ringo"""
@@ -37,7 +46,7 @@ class LLM(Protocol):
 
     async def reply(
             self,
-            system_prompt: str,
+            system_prompt: SystemPrompt,
             history: list[ChatMessage],
             tools: list[ToolDefinition],
             executor: ToolExecutor,
