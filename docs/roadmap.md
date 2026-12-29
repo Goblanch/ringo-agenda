@@ -117,9 +117,9 @@ Al terminar este bloque, Ringo escibe por su cuenta cuando toca: recordatorios, 
 
 **Investigar**
 
-- [ ] Comparar `@Scheduled` y Quartz: un sondeo de la base de datos cada minuto me basta para el +- 1 minuto (RNF-05).
-- [ ] Cómo levantar un servidor HTTP dentro del cerebro sin bloquear el bot (mismo bucle `asyncio`).
-- [ ] Cómo evitar enviar un aviso dos veces: marcar como enviado de forma atómica.
+- [x] Comparar `@Scheduled` y Quartz: un sondeo de la base de datos cada minuto me basta para el +- 1 minuto (RNF-05).
+- [x] Cómo levantar un servidor HTTP dentro del cerebro sin bloquear el bot (mismo bucle `asyncio`).
+- [x] Cómo evitar enviar un aviso dos veces: marcar como enviado de forma atómica.
 
 **Hacer**
 
