@@ -39,6 +39,7 @@
     env_file: .env
     environment:
       CORE_URL: http://core:8080
+      NOTIFY_HOST: 0.0.0.0
       TZ: Europe/Madrid
     depends_on:
       - core
