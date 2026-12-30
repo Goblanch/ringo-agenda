@@ -30,7 +30,7 @@ public interface ReminderRepository extends JpaRepository<Reminder, Long> {
     @Query("""
             UPDATE Reminder r
             SET r.status = :sent, r.sentAt = :now, r.updatedAt = :now
-            WHERE r.id = :id AND r.status =: sending
+            WHERE r.id = :id AND r.status = :sending
             """)
     int markSent(@Param("id") Long id,
                  @Param("sending") ReminderStatus sending,
@@ -46,5 +46,5 @@ public interface ReminderRepository extends JpaRepository<Reminder, Long> {
             """)
     int resetStuck(@Param("sending") ReminderStatus sending,
                    @Param("pending") ReminderStatus pending,
-                   @Param("instant") Instant now);
+                   @Param("now") Instant now);
 }
