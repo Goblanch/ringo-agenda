@@ -2,8 +2,14 @@ package com.goblanch.ringo.core.reminder;
 
 import com.goblanch.ringo.core.event.Event;
 import com.goblanch.ringo.core.event.EventService;
+import com.goblanch.ringo.core.event.EventCreated;
+import com.goblanch.ringo.core.event.EventUpdated;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.context.event.EventListener;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -13,6 +19,11 @@ import java.util.List;
 
 @Service
 public class ReminderService {
+
+    private static final Logger log = LoggerFactory.getLogger(ReminderService.class);
+
+    private static final int DEFAULT_DAYS_BEFORE = 1;
+    private static final LocalTime DEFAULT_REMIND_TIME = LocalTime.of(9, 0);
 
     private final ReminderRepository repository;
     private final EventService eventService;
@@ -51,6 +62,34 @@ public class ReminderService {
                     "The reminder would fire at %s, which is not in the future".formatted(reminder.getFireAt()));
         }
         return repository.save(reminder);
+    }
+
+    // ---------- Reaccionar a cambios en eventos ----------
+
+    @EventListener
+    public void onEventCreated(EventCreated created){
+        Reminder reminder = Reminder.daysBefore(
+                created.event(), DEFAULT_DAYS_BEFORE, DEFAULT_REMIND_TIME, clock.getZone());
+
+        if (reminder.getFireAt().isAfter(clock.instant())){
+            repository.save(reminder);
+        }else{
+            log.info("Default reminder for event {} skipped: it would be in the past", created.event().getId());
+        }
+    }
+
+    @EventListener
+    public void onEventUpdated(EventUpdated updated){
+        Instant now = clock.instant();
+
+        for (Reminder reminder : repository.findByEventId(updated.event().getId())){
+            if (reminder.getKind() == ReminderKind.MINUTES_BEFORE && updated.event().isAllDay()){
+                repository.delete(reminder);
+                log.info("Reminder {} deleted: event {} is now all-day", reminder.getId(), updated.event().getId());
+            } else {
+                reminder.reschedule(clock.getZone(), now);
+            }
+        }
     }
 
     // ---------- Delivery -----------

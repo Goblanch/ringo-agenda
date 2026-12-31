@@ -107,6 +107,22 @@ public class Reminder {
         }
     }
 
+    /**
+     * Recalcula el fire time después de que cambie un evento (RF-28).
+     * Un evento relativo ya enviado se dispara de nuevo si su nuevo tiempo
+     * está por llegar.
+     */
+    public void reschedule(ZoneId zone, Instant now){
+        if (kind == ReminderKind.ABSOLUTE){
+            return;
+        }
+        recalculateFireAt(zone);
+        if (status == ReminderStatus.SENT && fireAt.isAfter(now)){
+            status = ReminderStatus.PENDING;
+            sentAt = null;
+        }
+    }
+
     public Long getId() {
         return id;
     }
