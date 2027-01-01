@@ -1,10 +1,13 @@
+from collections.abc import MutableMapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import Any
 
 from ringo_brain.llm import ChatMessage
 
 MAX_MESSAGES = 20
 MAX_AGE = timedelta(hours=24)
+HISTORY_KEY = "history"
 
 @dataclass(frozen=True)
 class _Entry:
@@ -36,3 +39,9 @@ class ConversationHistory:
             messages.pop(0)
 
         return messages
+
+
+def get_history(chat_data: MutableMapping[Any, Any]) -> ConversationHistory:
+    if HISTORY_KEY not in chat_data:
+        chat_data[HISTORY_KEY] = ConversationHistory()
+    return chat_data[HISTORY_KEY]

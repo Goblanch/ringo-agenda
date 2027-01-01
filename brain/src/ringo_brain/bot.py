@@ -10,8 +10,11 @@ from telegram.ext import (
     filters
 )
 
+import httpx
+
 from ringo_brain.anthropic_llm import AnthropicLLM
 from ringo_brain.config import APP_TIMEZONE, Settings
+from ringo_brain.history import get_history
 from ringo_brain.core_client import CoreClient
 from ringo_brain.history import ConversationHistory
 from ringo_brain.llm import LLM, ChatMessage, LLMError
@@ -24,7 +27,6 @@ logger = logging.getLogger(__name__)
 
 CORE_CLIENT_KEY = "core_client" # Key con la que CoreClient se guarda en bot_data
 LLM_KEY = "llm"
-HISTORY_KEY = "history" # Key con la que se guarda cada ConversationHistory en bot_data
 OWNER_CHAT_ID_KEY = "owner_chat_id" # El chat permitido, para handlers que no pueden usar filtros
 NOTIFY_ADDRESS_KEY = "notify_address" # (host, port) del servidor de notify
 NOTIFY_RUNNER_KEY = "notify_runner" # El servidor ejecutándose, para pararlo en shutdown
@@ -56,12 +58,15 @@ def build_application(settings: Settings) -> Application:
     # Botones de Sí y No para acciones pendientes
     application.add_handler(CallbackQueryHandler(handle_confirmation, pattern=r"^(confirm|cancel):"))
 
+    # snooze button debajo de cada reminder
+    application.add_handler(CallbackQueryHandler(handle_snooze, pattern=r"^snooze:"))
+
     return application
 
 async def ask_llm(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     llm: LLM = context.bot_data[LLM_KEY]
     core_client: CoreClient = context.bot_data[CORE_CLIENT_KEY]
-    history = _get_history(context)
+    history = get_history(context.chat_data)
     user_text = update.message.text
     now = datetime.now(APP_TIMEZONE)
 
@@ -97,11 +102,6 @@ async def ask_llm(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         )
 
 
-def _get_history(context: ContextTypes.DEFAULT_TYPE) -> ConversationHistory:
-    if HISTORY_KEY not in context.chat_data:
-        context.chat_data[HISTORY_KEY] = ConversationHistory()
-    return context.chat_data[HISTORY_KEY]
-
 def _confirmation_keyboard(action: PendingAction) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([[
         InlineKeyboardButton("✅ Sí", callback_data=f"confirm:{action.id}"),
@@ -129,7 +129,7 @@ async def handle_confirmation(update: Update, context: ContextTypes.DEFAULT_TYPE
         return
 
     clear_pending(context.chat_data)
-    history = _get_history(context)
+    history = get_history(context.chat_data)
 
     if decision == "cancel":
         await query.edit_message_text(f"{pending.summary}\n\nCancelado.")
@@ -142,10 +142,36 @@ async def handle_confirmation(update: Update, context: ContextTypes.DEFAULT_TYPE
     history.add_exchange("(Gonzalo ha pulsado «Sí»)", result, now)
 
 
+async def handle_snooze(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    query = update.callback_query
+    await query.answer()
+
+    if update.effective_chat.id != context.bot_data[OWNER_CHAT_ID_KEY]:
+        return
+
+    _, reminder_id, minutes = query.data.split(":")
+    core_client: CoreClient = context.bot_data[CORE_CLIENT_KEY]
+    now = datetime.now(APP_TIMEZONE)
+
+    try:
+        snoozed = await core_client.snooze_reminder(int(reminder_id), minutes=int(minutes))
+    except httpx.HTTPStatusError:
+        result = "No he podido posponerlo: ese aviso no existe."
+    except httpx.HTTPError:
+        logger.exception("Could not reach the core while snoozing reminder %s", reminder_id)
+        result = "No he podido posponerlo: la agenda no responde ahora mismo."
+    else:
+        fire_at = datetime.fromisoformat(snoozed["fireAt"]).astimezone(APP_TIMEZONE)
+        result = f"Pospuesto: te lo vuelvo a recordar a las {fire_at:%H:%M}"
+
+    await query.edit_message_text(f"{query.message.text}\n\n{result}")
+    get_history(context.chat_data).add_exchange("(Gonzalo ha pulsado «En 1 hora»)", result, now)
+
+
 async def _start_notify_server(application: Application) -> None:
     host, port = application.bot_data[NOTIFY_ADDRESS_KEY]
     application.bot_data[NOTIFY_RUNNER_KEY] = await start_notify_server(
-        application.bot, application.bot_data[OWNER_CHAT_ID_KEY], host, port
+        application, application.bot_data[OWNER_CHAT_ID_KEY], host, port
     )
 
 

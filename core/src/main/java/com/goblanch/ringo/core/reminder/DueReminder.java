@@ -8,6 +8,7 @@ import java.time.LocalTime;
 
 public record DueReminder(
         Long reminderId,
+        Long eventId,
         Instant fireAt,
         String eventTitle,
         LocalDate eventDate,
@@ -19,6 +20,7 @@ public record DueReminder(
         Event event = reminder.getEvent();
         return new DueReminder(
                 reminder.getId(),
+                event.getId(),
                 reminder.getFireAt(),
                 event.getTitle(),
                 event.getEventDate(),

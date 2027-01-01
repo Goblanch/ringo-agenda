@@ -1,4 +1,4 @@
-from datetime import date, time
+from datetime import date, datetime, time
 from typing import Any
 
 import httpx
@@ -65,6 +65,20 @@ class CoreClient:
             "/events/availability",
             params={"date": day.isoformat(), "start": _format_time(start), "end": _format_time(end)},
         )
+        response.raise_for_status()
+        return response.json()
+
+    async def snooze_reminder(
+            self,
+            reminder_id: int,
+            minutes: int | None = None,
+            until: datetime | None = None
+    ) -> dict[str, Any]:
+        payload = {
+            "minutes": minutes,
+            "until": until.strftime("%Y-%m-%dT%H:%M") if until is not None else None,
+        }
+        response = await self._client.post(f"/reminders/{reminder_id}/snooze", json=payload)
         response.raise_for_status()
         return response.json()
 
