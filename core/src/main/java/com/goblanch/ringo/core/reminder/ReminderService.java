@@ -8,6 +8,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.context.event.EventListener;
 
+import jakarta.annotation.Nullable;
+import java.time.Duration;
+import java.time.LocalDateTime;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -38,9 +42,10 @@ public class ReminderService {
     // ---------- Crear reminders ----------
 
     @Transactional
-    public Reminder addDaysBefore(Long eventId, int days, LocalTime time){
+    public Reminder addDaysBefore(Long eventId, int days, @Nullable LocalTime time){
         Event event = eventService.getById(eventId);
-        return saveIfInFuture(Reminder.daysBefore(event, days, time, clock.getZone()));
+        LocalTime remindTime = time != null ? time : DEFAULT_REMIND_TIME;
+        return saveIfInFuture(Reminder.daysBefore(event, days, remindTime, clock.getZone()));
     }
 
     @Transactional
@@ -50,9 +55,9 @@ public class ReminderService {
     }
 
     @Transactional
-    public Reminder addAbsolute(Long eventId, Instant fireAt){
+    public Reminder addAbsolute(Long eventId, LocalDateTime remindAt){
         Event event = eventService.getById(eventId);
-        return saveIfInFuture(Reminder.absolute(event, fireAt));
+        return saveIfInFuture(Reminder.absolute(event, remindAt.atZone(clock.getZone()).toInstant()));
     }
 
     // Evitar reminders en el pasado que se disparan al crearse
@@ -62,6 +67,47 @@ public class ReminderService {
                     "The reminder would fire at %s, which is not in the future".formatted(reminder.getFireAt()));
         }
         return repository.save(reminder);
+    }
+
+    // ---------- Querying, borrar y posponer ---------
+
+    @Transactional(readOnly = true)
+    public Reminder getById(Long id){
+        return repository.findById(id)
+                .orElseThrow(() -> new ReminderNotFoundException(id));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Reminder> listForEvent(Long eventId){
+        eventService.getById(eventId);
+        return repository.findByEventIdOrderByFireAtAsc(eventId);
+    }
+
+    @Transactional
+    public void delete(Long id){
+        repository.delete(getById(id));
+    }
+
+    /**
+     * RF-26: un nuevo recordatorio ABSOLUTE para el mismo evento, ya sea algunos
+     * minutos desde ahora o un tiempo específico. El reminder original se queda
+     * como está.
+     * */
+    @Transactional
+    public Reminder snooze(Long id, @Nullable Integer minutes, @Nullable LocalDateTime until){
+        if ((minutes == null) == (until == null)){
+            throw new IllegalArgumentException("Give either minutes or until, not both.");
+        }
+        if (minutes != null && minutes <= 0){
+            throw new IllegalArgumentException("Minutes must be positive.");
+        }
+
+        Reminder original = getById(id);
+        Instant fireAt = minutes != null
+                ? clock.instant().plus(Duration.ofMinutes(minutes))
+                : until.atZone(clock.getZone()).toInstant();
+
+        return saveIfInFuture(Reminder.absolute(original.getEvent(), fireAt));
     }
 
     // ---------- Reaccionar a cambios en eventos ----------

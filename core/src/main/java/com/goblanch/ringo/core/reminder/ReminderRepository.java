@@ -14,6 +14,8 @@ public interface ReminderRepository extends JpaRepository<Reminder, Long> {
 
     List<Reminder> findByEventId(Long eventId);
 
+    List<Reminder> findByEventIdOrderByFireAtAsc(Long eventId);
+
     // devuelve 1 si la llamada hizo el cambio y 0 si el reminder no estaba con status from
     @Modifying
     @Query("""
