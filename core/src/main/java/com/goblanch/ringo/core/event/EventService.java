@@ -1,6 +1,7 @@
 package com.goblanch.ringo.core.event;
 
 import jakarta.annotation.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,11 +16,14 @@ public class EventService {
     private static final Duration DEFAULT_EVENT_DURATION = Duration.ofHours(1);
 
     private final EventRepository repository;
+    private final ApplicationEventPublisher publisher;
 
-    public EventService(EventRepository repository) {
+    public EventService(EventRepository repository, ApplicationEventPublisher publisher) {
         this.repository = repository;
+        this.publisher = publisher;
     }
 
+    @Transactional
     public Event create(
             String title, LocalDate eventDate,
             @Nullable LocalTime startTime,
@@ -32,7 +36,9 @@ public class EventService {
         newEvent.setEndTime(endTime);
         newEvent.setLocation(location);
 
-        return repository.save(newEvent);
+        Event saved = repository.save(newEvent);
+        publisher.publishEvent(new EventCreated(saved));
+        return saved;
     }
 
     public Event getById(Long id){
@@ -73,6 +79,7 @@ public class EventService {
         event.setEndTime(endTime);
         event.setLocation(location);
 
+        publisher.publishEvent(new EventUpdated(event));
         return event;
     }
 

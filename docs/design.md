@@ -407,30 +407,58 @@ Como la ejecución depende del cerebro y no del modelo, la confirmación antes d
 
 **Decisión de diseño**. El acceso al LLM se define en el cerebro mediante una interfaz propia, que describe qué operaciones necesita Ringo del modelo, y una implementación concreta para Claude Haiku 5.5. El resto del código depende solo de la interfaz, de modo que cambiar de proveedor, probar un modelo local o usar una implementación falsa en los tests solo requiere sustituir la implementación.
 
-### 6.3 Cerebro (Python)
+### Scheduler: `@Scheduled` frente a Quartz
 
-| Tema | Fase | Estado |
-| --- | --- | --- |
-| uv y entornos virtuales | F2 | ⬜ |
-| `async` / `await` y asyncio | F2 | ⬜ |
-| Telegram Bot API y long polling | F2 | ⬜ |
-| python-telegram-bot frente a aiogram | F2 | ⬜ |
-| httpx (cliente HTTP asíncrono) | F2 | ⬜ |
-| FastAPI o aiohttp (servidor para `/notify`) | F4 | ⬜ |
-| LLM: tool calling y proveedor | F3 | ⬜ |
-| Diseño del system prompt | F3 | ⬜ |
-| STT: faster-whisper frente a API | F7 | ⬜ |
-| TTS: proveedores con voz de España | F7 | ⬜ |
-| ffmpeg y el formato OGG/Opus | F7 | ⬜ |
+Los recordatorios obligan al core a actuar por su cuenta, en un momento concreto y sin que nadie le llame. Para eso hace falta un scheduler.
 
-### 6.4 Infraestructura
+**`@Scheduled`** viene incluido en Spring. Se activa con `@EnableScheduling` y se anota un método para que Spring lo ejecute solo, en un hilo propio, cada cierto tiempo (`fixedRate`, `fixedDelay`) o a horas concretas con una expresión `cron`. No guarda ningún estado: si la aplicación está apagada, el método no se ejecuta.
 
-| Tema | Fase | Estado |
-| --- | --- | --- |
-| Linux server básico y SSH con clave | F9 | ⬜ |
-| Tailscale y VPN mesh | F9 | ⬜ |
-| Backups de la base de datos | F9 | ⬜ |
-| Elección del mini PC | F9 | ⬜ |
+**Quartz** es una librería de planificación completa. Cada tarea es un *job* con su *trigger*, guardados en la base de datos de sus propias tablas. Permite disparar al segundo exacto, define políticas para los disparos perdidos y puede funcionar en clúster con varias instancias.
+
+**Decisión de diseño:** `@Scheduled` con la expresión `cron = "0 * * * * *"`, que se ejecuta en el segundo 0 de cada minuto y consulta los recordatorios pendientes cuyo momento de envío ya ha pasado.
+
+- Los recordatorios se guardan en nuestra propia tabla con su momento de envío, así que no necesitamos que el scheduler guarde nada. Al arrancar, la misma consulta encuentra los avisos que vencieron con el core apagado (RF-27).
+- Con Quartz, cada recordatorio existiría dos veces, en nuestra tabla y como trigger en las suyas, y habría que sincronizarlos cada vez que se edita o borra un evento (RF-28).
+- Los avisos caen siempre en minutos exactos, así que comprobarlos cada minuto cumple de sobra la precisión de +-1 minuto (RNF-05).
+- El clúster y la precisión al segundo de Quartz no hace falta: Ringo tiene un solo usuario y una sola instancia.
+- El coste es una consulta por minuto sobre una tabla pequeña, con un índice sobre el estado y el momento de envío.
+
+### Servidor HTTP en el cerebro
+
+El core decide cándo toca un aviso, pero quien habla con Telegram es el cerebro: tiene el token del bot y el aviso debe escribirlo Ringo con su personalidad (y en la F7, con su voz). Por eso el core avisa al cerebro con `POST /notify`, y el cerebro tiene que ser también un servidor HTTP.
+
+Se descartaron tres alternativas: que el core escriba directamente a Telegram, porque duplicaría la integración en Java y los avisos no pasarían por Ringo; que el cerebro pregunte al core cada minuto, porque sería un segundo sondeo encima del scheduler; y una cola de mensajes, porque es demasiado para dos servicios y un solo usuario.
+
+**El problema: no bloquear el bot.** El bot funciona con `asyncio`, que usa un bucle de eventos en un solo hilo. Las tareas se turnan: cada vez que una espera algo con `await`, cede el control y el bucle atiende a otra. Un servidor bloqueante (Flask, o uvicorn con `uvicorn.run()`) se quedaría con el bucle y el bot dejaría de recibir mensajes. Hace falta un servidor asíncrono que se ejecute como una tarea más dentro del mismo bucle.
+
+**FastAPI** valida las peticiones con modelos de Pydantic y genera documentación OpenAPI automática. Necesita el servidor uvicorn, que, igual que python-telegram-bot, quiere controlar el arranque, el apagado y las señales del proceso, y eso complica que convivan.
+
+**aiohttp** es una librería asíncrona de cliente y servidor y HTTP. Su servidor se arranca sin bloquear dentro de un bucle que ya existe (`AppRunner` y `TCPSite`) y se para con `runner.cleanup()`.
+
+**Decisión de diseño:** aiohttp, arrancando en el hook `post_init` de python-telegram-bot y parado en `post_shutdown`. Solo habrá un endpoint con pocos campos, así que la validación y la documentación de FastAPI no compensan la dificultad de integrarlo.
+
+**Seguridad:** el endpoint permite hacer que Ringo escriba, así que su puerto no se publica en Docker: solo el core puede llamarlo, por la red interna de Compose. En desarrollo escucha solo en `localhost`.
+
+### Evitar enviar un aviso dos veces
+
+Un aviso podría enviarse dos veces en tres casos: si dos instancias del core trabajan contra la misma base de datos (por ejemplo, la de Docker y la del IDE a la vez); si el core se cae después de enviar el aviso pero antes de marcarlo como enviado; o si el cerebro tarda en responder y el core repite la petición.
+
+El primer caso es una condición de carrera del tipo *comprobar y luego actuar*: si se consulta qué avisos están pendientes y después se marcan como enviados, dos procesos pueden ver el mismo aviso pendiente entre ambos pasos. Para evitarlo, comprobar y marcar tienen que ser una sola operación atómica.
+
+**Opciones estudiadas:**
+
+- **`UPDATE` condicional:** `UPDATE ... SET status = 'SENDING' WHERE id = ? AND status = 'PENDING'`. PostgreSQL ejecuta la sentencia de forma atómica y devuelve cuántas filas ha cambiado: si es una, el proceso ha reclamado el aviso; si es cero, otro se le adelantó.
+- **`SELECT ... FOR UPDATE SKIP LOCKED`:** bloquea las filas dentro de una transacción y los demás procesos se las saltan. Obliga a mantener la transacción abierta durante la llamada HTTP al cerebro.
+- **Bloqueo optimista con `@Version`:** JPA comprueba al guardar que nadie haya cambiado la fila y, si alguien lo hizo, lanza una excepción. El conflicto se detecta al final, por la excepción, y no al reclamar el aviso.
+
+Entre dos servicios conectados por red no se puede garantizar que un mensaje llegue exactamente una vez. Hay que elegir entre *como mucho una vez*, con el riesgo de perder avisos, y *al menos una vez*, con el riesgo de repetirlos. Para una agenda, un aviso repetido es una molestia y uno perdido puede ser un examen olvidado.
+
+**Decisión de diseño:** `UPDATE` condicional con un estado intermedio `SENDING`, garantizando que cada aviso se envía al menos una vez.
+
+1. El scheduler reclama cada aviso vencido con `PENDING → SENDING`. Si no cambia ninguna fila, lo ignora.
+2. Llama a `POST /notify` en el cerebro.
+3. Si el envío funciona, `SENDING → SENT`. Si falla, `SENDING → PENDING`, y se reintenta en la siguiente ejecución.
+4. Al arrancar, los avisos que se quedaron en `SENDING` vuelven a `PENDING`. Puede repetirse alguno, lo cual se acepta por ser un caso poco frecuente.
 
 ---
 

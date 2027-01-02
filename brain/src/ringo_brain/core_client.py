@@ -1,4 +1,4 @@
-from datetime import date, time
+from datetime import date, datetime, time
 from typing import Any
 
 import httpx
@@ -67,6 +67,41 @@ class CoreClient:
         )
         response.raise_for_status()
         return response.json()
+
+    async def snooze_reminder(
+            self,
+            reminder_id: int,
+            minutes: int | None = None,
+            until: datetime | None = None
+    ) -> dict[str, Any]:
+        payload = {
+            "minutes": minutes,
+            "until": until.strftime("%Y-%m-%dT%H:%M") if until is not None else None,
+        }
+        response = await self._client.post(f"/reminders/{reminder_id}/snooze", json=payload)
+        response.raise_for_status()
+        return response.json()
+
+    # ---------- reminders ---------
+
+    async def list_reminders(self, event_id: int) -> list[dict[str, Any]]:
+        response = await self._client.get(f"/events/{event_id}/reminders")
+        response.raise_for_status()
+        return response.json()
+
+    async def get_reminder(self, reminder_id: int) -> dict[str, Any]:
+        response = await self._client.get(f"/reminders/{reminder_id}")
+        response.raise_for_status()
+        return response.json()
+
+    async def add_reminder(self, event_id, payload: dict[str, Any]) -> dict[str, Any]:
+        response = await self._client.post(f"/events/{event_id}/reminders", json=payload)
+        response.raise_for_status()
+        return response.json()
+
+    async def delete_reminder(self, reminder_id: int) -> None:
+        response = await self._client.delete(f"/reminders/{reminder_id}")
+        response.raise_for_status()
 
     async def close(self) -> None:
         await self._client.aclose()

@@ -117,19 +117,19 @@ Al terminar este bloque, Ringo escibe por su cuenta cuando toca: recordatorios, 
 
 **Investigar**
 
-- [ ] Comparar `@Scheduled` y Quartz: un sondeo de la base de datos cada minuto me basta para el +- 1 minuto (RNF-05).
-- [ ] Cómo levantar un servidor HTTP dentro del cerebro sin bloquear el bot (mismo bucle `asyncio`).
-- [ ] Cómo evitar enviar un aviso dos veces: marcar como enviado de forma atómica.
+- [x] Comparar `@Scheduled` y Quartz: un sondeo de la base de datos cada minuto me basta para el +- 1 minuto (RNF-05).
+- [x] Cómo levantar un servidor HTTP dentro del cerebro sin bloquear el bot (mismo bucle `asyncio`).
+- [x] Cómo evitar enviar un aviso dos veces: marcar como enviado de forma atómica.
 
 **Hacer**
 
-- [ ] Entidad `Reminder` ligada a un evento: relativo o absoluto, formato y estado (pendiente, enviado, atrasado).
-- [ ] Recordatorio por defecto: el día anterior a las 09:00 (RF-22); los relativos sin hora, a las 09:00 (RF-23).
-- [ ] Scheduler que busca avisos vencidos y hace `POST /notify` al cerebro.
-- [ ] Al arrancar, envía los avisos perdidos marcados como atrasados (RF-27).
-- [ ] Posponer: "recuérdamelo en una hora" (RF-26).
-- [ ] Al editar o borrar un evento, recalcular o cancelar sus avisos (RF-28).
-- [ ] Herramientas nuevas del egente: `add_reminder`, `snooze_reminder`.
+- [x] Entidad `Reminder` ligada a un evento: relativo o absoluto, formato y estado (pendiente, enviado, atrasado).
+- [x] Recordatorio por defecto: el día anterior a las 09:00 (RF-22); los relativos sin hora, a las 09:00 (RF-23).
+- [x] Scheduler que busca avisos vencidos y hace `POST /notify` al cerebro.
+- [x] Al arrancar, envía los avisos perdidos marcados como atrasados (RF-27).
+- [x] Posponer: "recuérdamelo en una hora" (RF-26).
+- [x] Al editar o borrar un evento, recalcular o cancelar sus avisos (RF-28).
+- [x] Herramientas nuevas del egente: `add_reminder`, `snooze_reminder`.
 
 ### F5 · Eventos recurrentes
 

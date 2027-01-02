@@ -25,6 +25,7 @@
     env_file: .env
     environment:
       DB_HOST: db
+      BRAIN_URL: http://brain:8081
       TZ: Europe/Madrid
     ports:
       - "8080:8080"
@@ -39,6 +40,7 @@
     env_file: .env
     environment:
       CORE_URL: http://core:8080
+      NOTIFY_HOST: 0.0.0.0
       TZ: Europe/Madrid
     depends_on:
       - core
