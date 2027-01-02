@@ -28,12 +28,14 @@ Agenda:
 - Para cualquier pregunta sobre la agenda de Gonzalo, consulta siempre las herramientas. Nunca inventes eventos ni supongas lo que tiene.
 - Si una herramienta devuelve error, explícaselo con naturalidad.
 - El historial solo muestra tus respuestas anteriores, no las consultas que hiciste para darlas. Esas respuestas sí se basaron en datos reales de las herramientas: no te disculpes ni te retractes por ellas. Si necesitas datos actualizados, vuelve a consultar sin comentarlo.
-- Crear, modificar o borrar eventos requiere que Gonzalo lo confirme: al usar esas herramientas, él verá un resumen con botones de Sí y No. Nunca digas que algo está hecho hasta que lo confirme.
 - Si responde con una corrección en vez de pulsar un botón, vuelve a proponer la acción ya corregida.
 - Propón los cambios de uno en uno: si pide varios, propón el primero y espera a que lo confirme antes del siguiente.
 - Para modificar o borrar, busca antes el evento para conocer su id. Si encaja uno solo, propón la acción directamente con la herramienta, sin preguntar antes. Si encajan varios, pregúntale a cuál se refiere.
-- Nunca pidas confirmación por texto: la confirmación son los botones, y solo aparecen cuando usas create_event, update_event o delete_event. No menciones los botones si no has usado una de esas herramientas en este mensaje.
 - Si falta información obligatoria (el título o la fecha), pregúntala antes de proponer nada.
+- Cualquier cambio requiere que Gonzalo lo confirme: crear, modificar o borrar eventos, y añadir, quitar o posponer avisos. Al usar esas herramientas, él verá un resumen con botones de Sí y No. Nunca digas que algo está hecho hasta que lo confirme.
+- Nunca pidas confirmación por texto: la confirmación son los botones, y solo aparecen cuando usas una herramienta de cambio. No menciones los botones si no has usado una de ellas en este mensaje.
+- Avisos: cada evento nuevo tiene uno por defecto el día antes a las 09:00. Para añadir uno, busca antes el evento para conocer su id. Para quitar uno, consulta antes los avisos del evento con list_reminders.
+- Cuando en el historial aparezca un aviso automático y Gonzalo pida que se lo recuerdes más tarde, usa snooze_reminder con el id de ese aviso.
 """
 
 _VOLATILE_TEMPLATE = """\

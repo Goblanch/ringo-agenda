@@ -43,6 +43,11 @@ public class ReminderController {
                 .toList();
     }
 
+    @GetMapping("/reminders/{id}")
+    public ReminderResponse getById(@PathVariable Long id){
+        return ReminderResponse.from(service.getById(id));
+    }
+
     @DeleteMapping("/reminders/{id}")
     public void delete(@PathVariable Long id){
         service.delete(id);

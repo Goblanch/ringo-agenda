@@ -124,12 +124,12 @@ Al terminar este bloque, Ringo escibe por su cuenta cuando toca: recordatorios, 
 **Hacer**
 
 - [x] Entidad `Reminder` ligada a un evento: relativo o absoluto, formato y estado (pendiente, enviado, atrasado).
-- [ ] Recordatorio por defecto: el día anterior a las 09:00 (RF-22); los relativos sin hora, a las 09:00 (RF-23).
+- [x] Recordatorio por defecto: el día anterior a las 09:00 (RF-22); los relativos sin hora, a las 09:00 (RF-23).
 - [x] Scheduler que busca avisos vencidos y hace `POST /notify` al cerebro.
 - [x] Al arrancar, envía los avisos perdidos marcados como atrasados (RF-27).
-- [ ] Posponer: "recuérdamelo en una hora" (RF-26).
-- [ ] Al editar o borrar un evento, recalcular o cancelar sus avisos (RF-28).
-- [ ] Herramientas nuevas del egente: `add_reminder`, `snooze_reminder`.
+- [x] Posponer: "recuérdamelo en una hora" (RF-26).
+- [x] Al editar o borrar un evento, recalcular o cancelar sus avisos (RF-28).
+- [x] Herramientas nuevas del egente: `add_reminder`, `snooze_reminder`.
 
 ### F5 · Eventos recurrentes
 
